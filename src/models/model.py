@@ -1,4 +1,5 @@
 import tensorflow as tf
+import coral_ordinal as coral
 
 def _inception_module(input_tensor, stride=1, activation='linear', use_bottleneck=True, kernel_size=40, bottleneck_size=32, nb_filters=32):
 
@@ -39,7 +40,7 @@ def _shortcut_layer(input_tensor, out_tensor):
     x = tf.keras.layers.Activation('relu')(x)
     return x
 
-def build_iception_model(input_shape, num_classes=1, depth=6, use_residual=True, lr_init = 0.001, kernel_size=40, bottleneck_size=32, nb_filters=32):
+def build_iception_model(input_shape, num_classes, clf="binary", depth=6, use_residual=True, lr_init = 0.001, kernel_size=40, bottleneck_size=32, nb_filters=32):
     input_layer = tf.keras.layers.Input(input_shape)
 
     x = input_layer
@@ -53,10 +54,31 @@ def build_iception_model(input_shape, num_classes=1, depth=6, use_residual=True,
             x = _shortcut_layer(input_res, x)
             input_res = x
 
-    gap_layer = tf.keras.layers.GlobalAveragePooling1D(name="feature_vector")(x)     
-    output_layer = tf.keras.layers.Dense(units = 1,activation="sigmoid")(gap_layer)
-    model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
+    gap_layer = tf.keras.layers.GlobalAveragePooling1D(name="feature_vector")(x)
 
+    if clf == "binary":
+        output_layer = tf.keras.layers.Dense(units = num_classes ,activation="sigmoid")(gap_layer)
+        model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
+        model.compile(optimizer = tf.keras.optimizers.Adam(learning_rate = lr_init), loss = tf.keras.losses.BinaryFocalCrossentropy(), #loss = tf.keras.losses.CategoricalCrossentropy(), 
+            metrics = [tf.keras.metrics.AUC(curve='ROC',name="AUROC"),tf.keras.metrics.AUC(curve='PR',name="AUPRC"),
+                    tf.keras.metrics.RecallAtPrecision(0.9, name="SensAtPrec"),tf.keras.metrics.SensitivityAtSpecificity(0.95, name="SensAtSpec")])
+
+    elif clf == "cat"
+        output_layer = tf.keras.layers.Dense(units = num_classes ,activation="softmax")(gap_layer)
+        model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
+        
+        model.compile(optimizer = tf.keras.optimizers.Adam(learning_rate = lr_init), loss = tf.keras.losses.CategoricalFocalCrossentropy(), #loss = tf.keras.losses.CategoricalCrossentropy(), 
+            metrics = [tf.keras.metrics.AUC(curve='ROC',name="AUROC", multi_label=True, num_labels=num_classes),tf.keras.metrics.AUC(curve='PR',name="AUPRC", multi_label=True, num_labels=num_classes), tf.keras.metrics.F1Score()])
+
+    elif clf == "ordinal":
+        output_layer = coral.CoralOrdinal(num_classes = num_classes)(gap_layer)
+        model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
+        
+        model.compile(optimizer = tf.keras.optimizers.Adam(learning_rate = lr_init), loss = coral.OrdinalCrossEntropy(), 
+            metrics = [coral.MeanAbsoluteErrorLabels()])
+    else:
+        raise NameError('Undefined classification task')
+        
     print("Inception model built.")
     return model
 
