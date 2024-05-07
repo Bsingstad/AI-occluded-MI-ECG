@@ -1,4 +1,4 @@
-from tensorflow import tf
+import tensorflow as tf
 from kerastuner import HyperModel, BayesianOptimization, HyperParameter
 from sklearn.model_selection import KFold
 import numpy as np
