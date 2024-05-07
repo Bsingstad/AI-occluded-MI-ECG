@@ -3,7 +3,7 @@ from sklearn.model_selection import KFold
 import numpy as np
 import os
 
-from model import _inception_module, _shortcut_layer
+from src.models.model import _inception_module, _shortcut_layer
 
 
 
