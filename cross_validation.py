@@ -9,6 +9,7 @@
 
 import argparse
 import sys
+import yaml
 
 from src.models.model import *
 from src.models.utils import *

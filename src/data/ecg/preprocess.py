@@ -1,5 +1,54 @@
 import os
+import yaml
+import tqdm
 import pandas as pd
+import numpy as np
+
+
+def read_label_file(path, verbose=1):
+    labels = pd.read_csv(path, sep=",")
+    if verbose == 1:
+        print("Number of annotated ECGs in label file: ", len(labels))
+    return labels
 
 def ecg_id_to_df(ecg_files_path):
     return pd.DataFrame({"jobID_JR":[i.strip(".npy") for i in os.listdir(ecg_files_path)]})
+
+def merge_labels_and_ecg_id(labels ,df_ecg_id, verbose=1):
+    MERGE_ID = "jobID_JR"
+    data = pd.merge(labels ,df_ecg_id, on=MERGE_ID)
+    if verbose == 1:
+        print("Number of annotated ECGs matched with ECG ids in directory: ", len(data))
+    return data
+
+def inclusion_exclusion(data, config_file):
+    #TODO: use config file
+    data = data[(data["label"] == 3) | (data["label"] == 0)]
+    return data
+
+def preprocess_labels(y_data):
+    #TODO: use config file
+    y_data[(y_data == 3)] = 1
+    return y_data
+
+
+def read_config_file(config_path):
+    with open(config_path) as file:
+        config = yaml.safe_load(file)
+    return config
+
+def load_data(file_path, files_and_labels, label_name="label"):
+    data = np.zeros((files_and_labels.shape[0],1000,12), dtype='uint8')
+    labels = []
+    cnt = 0
+    for _, row in tqdm(files_and_labels.iterrows()):
+        ecg = np.load(os.path.join(file_path, row["jobID_JR"] + ".npy"))
+        if np.all(np.isnan(ecg)):
+            ecg = np.zeros((1000,12))
+            y = 0
+        else:
+            y = row[label_name]
+        data[cnt,:,:] = ecg
+        labels.append(y)
+        cnt += 1
+    return data, np.asarray(labels)
