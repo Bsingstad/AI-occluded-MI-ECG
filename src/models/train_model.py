@@ -16,7 +16,7 @@ from sklearn.model_selection import StratifiedKFold
 from src.models.utils import *
 from src.models.model import *
 
-def run_training(X_train, y_train, X_val, y_val, hyperparams):
+def run_training(X_train, y_train, X_val, y_val, config):
     """
     TASK = "Task1"
     BATCH_SIZE = 32
@@ -25,6 +25,7 @@ def run_training(X_train, y_train, X_val, y_val, hyperparams):
     NUM_FOLDS = 5
     file_path = "../data/npy_ecg_ahus_100hz/"
     """
+    
     temp_model_folder = "./temp_model_folder/"
 
     #early_stop = tf.keras.callbacks.EarlyStopping(monitor="val_AUROC", mode="max", patience=6, verbose=1, restore_best_weights=True)
@@ -43,24 +44,27 @@ def run_training(X_train, y_train, X_val, y_val, hyperparams):
     #y_train_ohe = tf.keras.utils.to_categorical(y_train)
     #y_val_ohe = tf.keras.utils.to_categorical(y_val)
     my_callbacks = []
-    if hyperparams["EarlyStop"] == True:
+    if config["hyperparams"]["EarlyStop"] == True:
         my_callbacks.append(tf.keras.callbacks.EarlyStopping(monitor="val_loss", mode="min", patience=6, verbose=1, restore_best_weights=True))
-    if hyperparams["ModelCheckpoint"] == True:
+    if config["hyperparams"]["ModelCheckpoint"] == True:
         my_callbacks.append(tf.keras.callbacks.ModelCheckpoint(temp_model_folder + "model_weights.h5", monitor="val_loss", mode="min", save_best_only=True, verbose=1))
-    if hyperparams["ReduceLr"] == True:
+    if config["hyperparams"]["ReduceLr"] == True:
         my_callbacks.append(tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", mode="min", factor=0.1, patience=3, min_lr=1e-9, verbose=1))
     if len(my_callbacks) == 0:
         my_callbacks = None
 
-    #TODO: Need to take this variable from somewhere
-    num_classes = 1
 
-    model = build_iception_model(input_shape = (1000,12), num_classes=num_classes, clf=hyperparams["Classification"])
-    history = model.fit(x = X_train,y=y_train, epochs=hyperparams["Epochs"], steps_per_epoch=X_train.shape[0]/hyperparams["BatchSize"],
-                        validation_data=(X_val,y_val), validation_steps=X_val.shape[0]/hyperparams["BatchSize"], 
+    if len(y_train.shape) == 1:
+        num_classes = 1
+    else:
+        num_classes = y_train.shape[1]
+
+    model = build_iception_model(input_shape = (config["model"]["ecg_len"],config["model"]["ecg_leads"]), num_classes=num_classes, clf=config["hyperparams"]["Classification"])
+    history = model.fit(x = X_train,y=y_train, epochs=config["hyperparams"]["Epochs"], steps_per_epoch=X_train.shape[0]/config["hyperparams"]["BatchSize"],
+                        validation_data=(X_val,y_val), validation_steps=X_val.shape[0]/config["hyperparams"]["BatchSize"], 
                         callbacks=my_callbacks, verbose=1)
     
-    if hyperparams["ModelCheckpoint"] == True:
+    if config["hyperparams"]["ModelCheckpoint"] == True:
         model.load_weights(temp_model_folder + "model_weights.h5")
 
     shutil.rmtree(temp_model_folder)

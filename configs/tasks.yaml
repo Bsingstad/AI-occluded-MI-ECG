@@ -1,9 +1,7 @@
 task1:
-   dataset:
-      path: /path/to/my/dataset
-
    model:
-      input_size: (1000,12)
+      ecg_len: 1000
+      ecg_leads: 12
       hidden_size: 128
       output_size: 42
       dropout: 0.1
@@ -29,9 +27,6 @@ task1:
       
 
 task2:
-   dataset:
-      path: /path/to/my/dataset
-
    model:
       input_size: (1000,12)
       hidden_size: 128
@@ -50,9 +45,6 @@ task2:
       weight_decay: 1e-5
 
 task3:
-   dataset:
-      path: /path/to/my/dataset
-
    model:
       input_size: (1000,12)
       hidden_size: 128
@@ -71,9 +63,6 @@ task3:
       weight_decay: 1e-5
 
 task4:
-   dataset:
-      path: /path/to/my/dataset
-
    model:
       input_size: (1000,12)
       hidden_size: 128
@@ -92,9 +81,6 @@ task4:
       weight_decay: 1e-5
 
 task5:
-   dataset:
-      path: /path/to/my/dataset
-
    model:
       input_size: (1000,12)
       hidden_size: 128
