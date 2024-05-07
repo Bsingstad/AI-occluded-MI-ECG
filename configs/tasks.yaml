@@ -2,20 +2,6 @@ task1:
    model:
       ecg_len: 1000
       ecg_leads: 12
-      hidden_size: 128
-      output_size: 42
-      dropout: 0.1
-      num_layers: 3
-
-   metric: accuracy
-
-   loss:
-      name: "BinaryFocalCrossentropy"
-
-   optimizer:
-      name: Adam
-      learning_rate: 0.001
-      weight_decay: 1e-5
    
    hyperparams:
       Epochs: 10
@@ -28,72 +14,52 @@ task1:
 
 task2:
    model:
-      input_size: (1000,12)
-      hidden_size: 128
-      output_size: 42
-      dropout: 0.1
-      num_layers: 3
-
-   metric: accuracy
-
-   loss:
-      name: "BinaryFocalCrossentropy"
-
-   optimizer:
-      name: Adam
-      learning_rate: 0.001
-      weight_decay: 1e-5
+      ecg_len: 1000
+      ecg_leads: 12
+   
+   hyperparams:
+      Epochs: 10
+      BatchSize: 32
+      Classification: "binary"
+      EarlyStop: False
+      ModelCheckpoint: False
+      ReduceLr: False
 
 task3:
    model:
-      input_size: (1000,12)
-      hidden_size: 128
-      output_size: 42
-      dropout: 0.1
-      num_layers: 3
-
-   metric: accuracy
-
-   loss:
-      name: "BinaryFocalCrossentropy"
-
-   optimizer:
-      name: Adam
-      learning_rate: 0.001
-      weight_decay: 1e-5
+      ecg_len: 1000
+      ecg_leads: 12
+   
+   hyperparams:
+      Epochs: 10
+      BatchSize: 32
+      Classification: "binary"
+      EarlyStop: False
+      ModelCheckpoint: False
+      ReduceLr: False
 
 task4:
    model:
-      input_size: (1000,12)
-      hidden_size: 128
-      output_size: 42
-      dropout: 0.1
-      num_layers: 3
-
-   metric: accuracy
-
-   loss:
-      name: "BinaryFocalCrossentropy"
-
-   optimizer:
-      name: Adam
-      learning_rate: 0.001
-      weight_decay: 1e-5
+      ecg_len: 1000
+      ecg_leads: 12
+   
+   hyperparams:
+      Epochs: 10
+      BatchSize: 32
+      Classification: "cat"
+      EarlyStop: False
+      ModelCheckpoint: False
+      ReduceLr: False
 
 task5:
    model:
-      input_size: (1000,12)
-      hidden_size: 128
-      output_size: 42
-      dropout: 0.1
-      num_layers: 3
-
-   metric: accuracy
-
-   loss:
-      name: "BinaryFocalCrossentropy"
-
-   optimizer:
-      name: Adam
-      learning_rate: 0.001
-      weight_decay: 1e-5
+      ecg_len: 1000
+      ecg_leads: 12
+   
+   hyperparams:
+      Epochs: 10
+      BatchSize: 32
+      Classification: "ordinal"
+      EarlyStop: False
+      ModelCheckpoint: False
+      ReduceLr: False
