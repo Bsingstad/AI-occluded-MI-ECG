@@ -18,6 +18,15 @@ task1:
       name: Adam
       learning_rate: 0.001
       weight_decay: 1e-5
+   
+   hyperparams:
+      Epochs: 10
+      BatchSize: 32
+      Classification: "binary"
+      EarlyStop: False
+      ModelCheckpoint: False
+      ReduceLr: False
+      
 
 task2:
    dataset:

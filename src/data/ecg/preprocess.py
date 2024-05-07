@@ -1,6 +1,6 @@
 import os
 import yaml
-import tqdm
+from tqdm import tqdm
 import pandas as pd
 import numpy as np
 

@@ -63,7 +63,7 @@ def build_iception_model(input_shape, num_classes, clf="binary", depth=6, use_re
             metrics = [tf.keras.metrics.AUC(curve='ROC',name="AUROC"),tf.keras.metrics.AUC(curve='PR',name="AUPRC"),
                     tf.keras.metrics.RecallAtPrecision(0.9, name="SensAtPrec"),tf.keras.metrics.SensitivityAtSpecificity(0.95, name="SensAtSpec")])
 
-    elif clf == "cat"
+    elif clf == "cat":
         output_layer = tf.keras.layers.Dense(units = num_classes ,activation="softmax")(gap_layer)
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
         

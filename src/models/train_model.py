@@ -13,8 +13,8 @@ from tqdm import tqdm
 import json
 from sklearn.model_selection import StratifiedKFold
 
-from utils import *
-from model import *
+from src.models.utils import *
+from src.models.model import *
 
 def run_training(X_train, y_train, X_val, y_val, hyperparams):
     """
@@ -52,7 +52,8 @@ def run_training(X_train, y_train, X_val, y_val, hyperparams):
     if len(my_callbacks) == 0:
         my_callbacks = None
 
-    num_classes = y_train.shape[1]
+    #TODO: Need to take this variable from somewhere
+    num_classes = 1
 
     model = build_iception_model(input_shape = (1000,12), num_classes=num_classes, clf=hyperparams["Classification"])
     history = model.fit(x = X_train,y=y_train, epochs=hyperparams["Epochs"], steps_per_epoch=X_train.shape[0]/hyperparams["BatchSize"],

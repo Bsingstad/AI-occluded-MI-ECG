@@ -34,14 +34,17 @@ def get_parser():
 def run(args):
     # implement code here:
     config_file = read_config_file(args.config_file)
+    #TODO: change this temporary workaround
+    config_file = config_file["task1"]
     labels = read_label_file(args.label_file_path)
     df_ecg_id = ecg_id_to_df(args.data_folder)
     merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
     included_data = inclusion_exclusion(merged_data, config_file)
+    print(included_data)
     X_data, y_data = load_data(args.data_folder, included_data, label_name="label")
     y_data = preprocess_labels(y_data)
     X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.25, random_state=1)
-    model, history = run_training(X_train, y_train, X_val, y_val, args.config_file)
+    model, history = run_training(X_train, y_train, X_val, y_val, config_file["hyperparams"])
 
 
     #train_digitization_model(args.data_folder, args.model_folder, args.verbose) ### Teams: Implement this function!!!
