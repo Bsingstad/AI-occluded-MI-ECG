@@ -75,7 +75,7 @@ def build_iception_model(input_shape, num_classes, clf="binary", depth=6, use_re
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
         
         model.compile(optimizer = tf.keras.optimizers.Adam(learning_rate = lr_init), loss = coral.OrdinalCrossEntropy(), 
-            metrics = [coral.MeanAbsoluteErrorLabels()])
+            metrics = [coral.MeanAbsoluteErrorLabels(name="mae")])
     else:
         raise NameError('Undefined classification task')
         

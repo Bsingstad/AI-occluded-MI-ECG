@@ -4,13 +4,18 @@ task1:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 10
+      Epochs: 100
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: False
-      ModelCheckpoint: False
-      ReduceLr: False
-      
+      EarlyStop: True
+      ModelCheckpoint: True
+      ReduceLr: True
+      Depth:
+      UseResidual:
+      LRinit:
+      KernelSize:
+      BottleneckSize:
+      NbFilters:
 
 task2:
    model:
@@ -18,12 +23,18 @@ task2:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 10
+      Epochs: 100
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: False
-      ModelCheckpoint: False
-      ReduceLr: False
+      EarlyStop: True
+      ModelCheckpoint: True
+      ReduceLr: True
+      Depth:
+      UseResidual:
+      LRinit:
+      KernelSize:
+      BottleneckSize:
+      NbFilters:
 
 task3:
    model:
@@ -31,12 +42,18 @@ task3:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 10
+      Epochs: 100
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: False
-      ModelCheckpoint: False
-      ReduceLr: False
+      EarlyStop: True
+      ModelCheckpoint: True
+      ReduceLr: True
+      Depth:
+      UseResidual:
+      LRinit:
+      KernelSize:
+      BottleneckSize:
+      NbFilters:
 
 task4:
    model:
@@ -44,12 +61,18 @@ task4:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 10
+      Epochs: 100
       BatchSize: 32
-      Classification: "cat"
-      EarlyStop: False
-      ModelCheckpoint: False
-      ReduceLr: False
+      Classification: "ordinal"
+      EarlyStop: True
+      ModelCheckpoint: True
+      ReduceLr: True
+      Depth:
+      UseResidual:
+      LRinit:
+      KernelSize:
+      BottleneckSize:
+      NbFilters:
 
 task5:
    model:
@@ -57,9 +80,15 @@ task5:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 10
+      Epochs: 100
       BatchSize: 32
-      Classification: "ordinal"
-      EarlyStop: False
-      ModelCheckpoint: False
-      ReduceLr: False
+      Classification: "cat"
+      EarlyStop: True
+      ModelCheckpoint: True
+      ReduceLr: True
+      Depth:
+      UseResidual:
+      LRinit:
+      KernelSize:
+      BottleneckSize:
+      NbFilters:

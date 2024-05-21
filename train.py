@@ -40,11 +40,12 @@ def run(args):
     labels = read_label_file(args.label_file_path)
     df_ecg_id = ecg_id_to_df(args.data_folder)
     merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
-    included_data = inclusion_exclusion(merged_data, config_file)
+    included_data = inclusion_exclusion(merged_data, args.task)
     print(included_data)
     X_data, y_data = load_data(args.data_folder, included_data, label_name="label")
-    y_data = preprocess_labels(y_data)
-    X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.25, random_state=1)
+    y_data = preprocess_labels(y_data, args.task)
+    # Use validation to stop training
+    X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.15, random_state=1)
     model, history = run_training(X_train, y_train, X_val, y_val, config_file)
 
 

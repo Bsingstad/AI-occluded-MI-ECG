@@ -21,14 +21,27 @@ def merge_labels_and_ecg_id(labels ,df_ecg_id, verbose=1):
         print("Number of annotated ECGs matched with ECG ids in directory: ", len(data))
     return data
 
-def inclusion_exclusion(data, config_file):
-    #TODO: use config file
-    data = data[(data["label"] == 3) | (data["label"] == 0)]
+def inclusion_exclusion(data, task):
+    if task == "task1":
+        data = data[(data["label"] == 3) | (data["label"] == 0)]
+    elif task == "task2":
+        data = data[(data["label"] == 3) | (data["label"] == 2) | (data["label"] == 0)]
+    else:
+        data = data
     return data
 
-def preprocess_labels(y_data):
-    #TODO: use config file
-    y_data[(y_data == 3)] = 1
+def preprocess_labels(y_data, task):
+    if task == "task1":
+        y_data[(y_data == 3)] = 1
+    elif task == "task2":
+        y_data[(y_data == 2)] = 1
+        y_data[(y_data == 3)] = 1
+    elif task == "task3":
+        y_data[(y_data == 1)] = 1
+        y_data[(y_data == 2)] = 1 
+        y_data[(y_data == 3)] = 1
+    else:
+        y_data = y_data
     return y_data
 
 
@@ -38,7 +51,7 @@ def read_config_file(config_path):
     return config
 
 def load_data(file_path, files_and_labels, label_name="label"):
-    data = np.zeros((files_and_labels.shape[0],1000,12), dtype='uint8')
+    data = np.zeros((files_and_labels.shape[0],1000,12), dtype='int16')
     labels = []
     cnt = 0
     for _, row in tqdm(files_and_labels.iterrows()):
