@@ -22,8 +22,10 @@ def run(args):
     # Directory containing the trial folders
     task_folder_path = args.tuning_folder
     os.makedirs(args.output_folder, exist_ok=True)
-    task = task_folder_path.split("/")[-1]
-
+    print(task_folder_path)
+    
+    task = task_folder_path.split("/")[-2]
+    print(task)
     # Extract data from all trial folders with error handling
     task_files = os.listdir(task_folder_path)
     trial_data_list_safe = []
