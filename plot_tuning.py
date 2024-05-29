@@ -18,17 +18,17 @@ def get_parser():
 
 # Run the code.
 def run(args):
-    # implement code here
 
     # Directory containing the trial folders
-    task1_folder_path = args.tuning_folder
+    task_folder_path = args.tuning_folder
     os.makedirs(args.output_folder, exist_ok=True)
+    task = task_folder_path.split("/")[-1]
 
     # Extract data from all trial folders with error handling
-    task1_files = os.listdir(task1_folder_path)
+    task_files = os.listdir(task_folder_path)
     trial_data_list_safe = []
-    for trial_folder in [f for f in task1_files if f.startswith('trial_')]:
-        trial_path = os.path.join(task1_folder_path, trial_folder)
+    for trial_folder in [f for f in task_files if f.startswith('trial_')]:
+        trial_path = os.path.join(task_folder_path, trial_folder)
         trial_data_list_safe.append(extract_trial_data_safe(trial_path))
 
     # Convert the list of dictionaries to a DataFrame
@@ -53,7 +53,7 @@ def run(args):
             ax.set_xticklabels(['No', 'Yes'])
 
     plt.tight_layout(rect=[0, 0, 1, 0.96])
-    plt.savefig(args.output_folder)
+    plt.savefig(args.output_folder + task + ".png")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
