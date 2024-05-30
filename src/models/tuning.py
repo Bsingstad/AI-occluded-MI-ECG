@@ -4,6 +4,42 @@ import numpy as np
 import os
 import shutil
 import coral_ordinal as coral
+from tensorflow.keras import backend as K
+
+
+def ordinal_roc_auc(y_true, y_pred):
+    def auc(y_true, y_pred):
+        sorted_indices = tf.argsort(y_pred)
+        y_true_sorted = tf.gather(y_true, sorted_indices)
+        true_positive_rate = tf.cumsum(y_true_sorted) / (tf.reduce_sum(y_true_sorted) + K.epsilon())
+        false_positive_rate = tf.cumsum(1 - y_true_sorted) / (tf.reduce_sum(1 - y_true_sorted) + K.epsilon())
+        auc_value = tf.reduce_sum((false_positive_rate[1:] - false_positive_rate[:-1]) * 
+                                  (true_positive_rate[1:] + true_positive_rate[:-1]) / 2)
+        return auc_value
+
+    def cumulative_probs_to_classes(cum_probs):
+        probs = cum_probs[:, :-1] - cum_probs[:, 1:]
+        return tf.argmax(probs, axis=-1)
+
+    # Ensure the y_pred and y_true are of the same shape
+    y_true = K.cast(K.flatten(y_true), 'float32')
+    
+    # Convert cumulative logits to cumulative probabilities
+    cum_probs = tf.math.sigmoid(y_pred)
+    
+    # Get the predicted class from the cumulative probabilities
+    y_pred_class = cumulative_probs_to_classes(cum_probs)
+    
+    # Convert y_true to one-hot encoding
+    y_true = tf.one_hot(K.cast(y_true, 'int32'), 4)
+    
+    auc_total = 0.0
+    for i in range(4):
+        auc_total += auc(y_true[:, i], y_pred_class)
+    
+    return auc_total / 4
+
+
 
 from src.models.model import _inception_module, _shortcut_layer
 
@@ -98,7 +134,7 @@ def build_model(hp, clf="binary"):
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
         model.compile(optimizer=tf.keras.optimizers.Adam(
             learning_rate=hp.Choice('learning_rate', values=[1e-5, 1e-4, 1e-3, 1e-2], default=1e-3)),
-            loss=coral.OrdinalCrossEntropy())
+            loss=coral.OrdinalCrossEntropy(), metrics=[ordinal_roc_auc])
 
     return model
 
