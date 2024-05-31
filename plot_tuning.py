@@ -60,7 +60,10 @@ def run(args):
 
     plt.gca()
     plt.figure()
-    plt.plot(trials_df_safe["score"])
+    plt.plot(trials_df_safe["score"], marker="o")
+    
+    plt.xlabel("Trial number")
+    plt.ylabel("Score (AUROC)")
     plt.savefig(args.output_folder + task + ".png")
 
 if __name__ == '__main__':
