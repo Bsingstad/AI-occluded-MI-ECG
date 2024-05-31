@@ -35,6 +35,7 @@ def run(args):
 
     # Convert the list of dictionaries to a DataFrame
     trials_df_safe = pd.DataFrame(trial_data_list_safe)
+    print(trials_df_safe)
 
     # Scatter plot of all hyperparameters vs. validation AUROC
     fig, axes = plt.subplots(2, 3, figsize=(18, 12))
