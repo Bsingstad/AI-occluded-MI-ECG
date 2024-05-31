@@ -56,6 +56,11 @@ def run(args):
             ax.set_xticklabels(['No', 'Yes'])
 
     plt.tight_layout(rect=[0, 0, 1, 0.96])
+    plt.savefig(args.output_folder + task + "_hyperparam" + ".png")
+
+    plt.gca()
+    plt.figure()
+    plt.plot(trials_df_safe["score"])
     plt.savefig(args.output_folder + task + ".png")
 
 if __name__ == '__main__':
