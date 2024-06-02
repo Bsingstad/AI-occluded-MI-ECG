@@ -52,7 +52,7 @@ def cross_val_score(model_fn, x, y, hp, task, cv=5):
 
         # Fit the model
         model.fit(train_x, train_y, validation_data=(test_x, test_y),
-                  epochs=2, verbose=1, callbacks=[checkpoint_callback])
+                  epochs=15, verbose=1, callbacks=[checkpoint_callback])
         
         # Load the best model for evaluation
         best_model = tf.keras.models.load_model(checkpoint_filepath)
