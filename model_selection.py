@@ -64,13 +64,16 @@ def run(args):
     y_data = preprocess_labels(y_data, args.task)
     if config_file["hyperparams"]["Classification"] == "cat":
         y_data = tf.keras.utils.to_categorical(y_data)
-
+    """
     if config_file["hyperparams"]["Classification"] == "ordinal":
         MONITOR_METRIC = "val_loss"
         MONITOR_MODE = "min"
     else: 
         MONITOR_METRIC = "val_AUROC"
         MONITOR_MODE = "max"
+    """
+    MONITOR_METRIC = "val_AUROC"
+    MONITOR_MODE = "max"
 
     oracle = kt.oracles.BayesianOptimizationOracle(
         objective=kt.Objective(MONITOR_METRIC, direction=MONITOR_MODE), max_trials=25, num_initial_points=10
