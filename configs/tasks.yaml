@@ -92,3 +92,22 @@ task5:
       KernelSize:
       BottleneckSize:
       NbFilters:
+      
+task6:
+   model:
+      ecg_len: 1000
+      ecg_leads: 12
+   
+   hyperparams:
+      Epochs: 100
+      BatchSize: 32
+      Classification: "binary"
+      EarlyStop: True
+      ModelCheckpoint: True
+      ReduceLr: True
+      Depth:
+      UseResidual:
+      LRinit:
+      KernelSize:
+      BottleneckSize:
+      NbFilters:

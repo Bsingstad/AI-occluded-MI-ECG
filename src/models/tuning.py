@@ -19,7 +19,8 @@ def cross_val_score(model_fn, x, y, hp, task, cv=5):
         CLF = "ordinal"
     elif task == "task5":
         CLF = "cat"
-
+    elif task == "task6":
+        CLF = "binary"
     kf = KFold(n_splits=cv)
     outcomes = []
 

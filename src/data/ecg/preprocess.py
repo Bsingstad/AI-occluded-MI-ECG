@@ -40,6 +40,10 @@ def preprocess_labels(y_data, task):
         y_data[(y_data == 1)] = 1
         y_data[(y_data == 2)] = 1 
         y_data[(y_data == 3)] = 1
+    elif task == "task6":
+        y_data[(y_data == 1)] = 0
+        y_data[(y_data == 2)] = 0
+        y_data[(y_data == 3)] = 1
     else:
         y_data = y_data
     return y_data
