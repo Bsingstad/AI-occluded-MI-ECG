@@ -4,6 +4,7 @@ import numpy as np
 import os
 import shutil
 import coral_ordinal as coral
+from sklearn.metrics import roc_auc_score
 
 from src.models.model import _inception_module, _shortcut_layer
 
@@ -57,11 +58,17 @@ def cross_val_score(model_fn, x, y, hp, task, cv=5):
         
         # Load the best model for evaluation
         best_model = tf.keras.models.load_model(checkpoint_filepath)
-        scores = best_model.evaluate(test_x, test_y, verbose=0)
+        
         print(scores)
         if CLF == "ordinal":
-            outcomes.append(scores)
+            prediction_logits = best_model.predict(test_x)
+            prediction_probabilities = coral.ordinal_softmax(prediction_logits)
+            test_y_ohe = tf.keras.utils.to_categorical(test_y)
+            roc = roc_auc_score(test_y_ohe, prediction_probabilities)
+            print(roc)
+            outcomes.append(roc)
         else:
+            scores = best_model.evaluate(test_x, test_y, verbose=0)
             outcomes.append(scores[-1])  # Assuming the metric of interest is the last one
     shutil.rmtree("./cv_models/")
     return np.mean(outcomes)
@@ -108,5 +115,3 @@ def build_model(hp, clf="binary"):
 
 def model_builder(hp, clf="binary"):
     return build_model(hp, clf)
-
-
