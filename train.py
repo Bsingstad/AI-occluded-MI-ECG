@@ -47,11 +47,8 @@ def run(args):
     # Use validation to stop training
     X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.15, random_state=1)
     model, history = run_training(X_train, y_train, X_val, y_val, config_file)
-
-
-    #train_digitization_model(args.data_folder, args.model_folder, args.verbose) ### Teams: Implement this function!!!
-    #train_dx_model(args.data_folder, args.model_folder, args.verbose) ### Teams: Implement this function!!!
-
+    
+    model.save("./models/model_" + args.task + ".h5")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
