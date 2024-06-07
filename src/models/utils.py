@@ -48,7 +48,8 @@ def get_best_hyperparameters(path, task, config_file):
     config_file["hyperparams"]["Depth"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["depth"].astype(int)
     config_file["hyperparams"]["UseResidual"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["use_residual"].astype(bool)
     config_file["hyperparams"]["LRinit"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["learning_rate"]
-    config_file["hyperparams"]["KernelSize"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["kernel_size"].astype(int)
+    #config_file["hyperparams"]["KernelSize"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["kernel_size"].astype(int)
+    config_file["hyperparams"]["KernelSize"] = 50 # hardkodet for testing
     config_file["hyperparams"]["BottleneckSize"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["bottleneck_size"].astype(int)
     config_file["hyperparams"]["NbFilters"] = df_trial_data.loc[df_trial_data["score"].idxmax()]["nb_filters"].astype(int)    
     return config_file
