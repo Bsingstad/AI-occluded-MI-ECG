@@ -16,6 +16,7 @@ from src.models.model import *
 from src.models.utils import *
 from src.models.train_model import run_training
 from src.data.ecg.preprocess import read_label_file, ecg_id_to_df, merge_labels_and_ecg_id, inclusion_exclusion, read_config_file, load_data, preprocess_labels
+from src.data.ecg.ptbxl import load_dataset, compute_label_aggregations
 
 
 
@@ -24,6 +25,7 @@ def get_parser():
     description = 'Do prediction'
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('-d', '--data_folder', type=str, required=True)
+    parser.add_argument('-s', '--data_set', type=str, required=True)
     parser.add_argument('-l', '--label_file_path', type=str, required=True)
     parser.add_argument('-t', '--task', type=str, default="task1")
     return parser
@@ -31,19 +33,31 @@ def get_parser():
 # Run the code.
 def run(args):
     INPUT_SHAPE = (1000,12)
+    if args.data_set == "ptbxl":
+        X_data, raw_labels = load_dataset(args.data_folder)
+        labels = compute_label_aggregations(raw_labels, args.data_folder, "superdiagnostic")
+        y_data = labels
+    elif args.data_set == "ahus":
+        labels = read_label_file(args.label_file_path)
+        df_ecg_id = ecg_id_to_df(args.data_folder)
+        merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
+        X_data, y_data = load_data(args.data_folder, merged_data, label_name="label")
 
-    
-    labels = read_label_file(args.label_file_path)
-    df_ecg_id = ecg_id_to_df(args.data_folder)
-    merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
+    else:
+        print("wrong dataset name")
+
     #included_data = inclusion_exclusion(merged_data, args.task)
     #print(included_data)
-    X_data, y_data = load_data(args.data_folder, merged_data, label_name="label")
 
-    ass
     #y_data = preprocess_labels(y_data, args.task)
     model = tf.keras.models.load_model("./models/model_" + args.task + ".h5")
     y_hat = model.predict(X_data)
+    print(y_hat)
+
+    result_path = "./reports/testresults/"
+
+    os.makedirs(result_path, exist_ok=True)
+    #pd.DataFrame(data={"ID": })
 
 
 if __name__ == '__main__':

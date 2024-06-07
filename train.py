@@ -13,7 +13,7 @@ import yaml
 from sklearn.model_selection import train_test_split
 
 from src.models.model import *
-from src.models.utils import *
+from src.models.utils import get_best_hyperparameters
 from src.models.train_model import run_training
 from src.data.ecg.preprocess import read_label_file, ecg_id_to_df, merge_labels_and_ecg_id, inclusion_exclusion, read_config_file, load_data, preprocess_labels
 
@@ -28,6 +28,7 @@ def get_parser():
     parser.add_argument('-c', '--config_file', type=str, required=True)
     parser.add_argument('-r', '--results_folder', type=str, required=True)
     parser.add_argument('-m', '--model_folder', type=str, required=True)
+    parser.add_argument('-h', '--hyperparam_folder', type=str, required=True)
     parser.add_argument('-t', '--task', type=str, default="task1")
     return parser
 
@@ -35,8 +36,8 @@ def get_parser():
 def run(args):
     # implement code here:
     config_file = read_config_file(args.config_file)
-    #TODO: change this temporary workaround
     config_file = config_file[args.task]
+    config_file = get_best_hyperparameters(args.hyperparam_folder, args.task, config_file)
     labels = read_label_file(args.label_file_path)
     df_ecg_id = ecg_id_to_df(args.data_folder)
     merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
@@ -49,6 +50,7 @@ def run(args):
     model, history = run_training(X_train, y_train, X_val, y_val, config_file)
     
     model.save("./models/model_" + args.task + ".h5")
+    model.save_weights("./models/model_weights_" + args.task + ".h5")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
