@@ -11,6 +11,7 @@ import argparse
 import sys
 import yaml
 from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score
 
 from src.models.model import *
 from src.models.utils import *
@@ -52,8 +53,10 @@ def run(args):
     #y_data = preprocess_labels(y_data, args.task)
     model = tf.keras.models.load_model("./models/model_" + args.task + ".h5")
     y_hat = model.predict(X_data)
-    print(y_hat)
 
+    print(y_hat)
+    test_roc = roc_auc_score(y_data, y_hat)
+    print("AUROC score on test data: ", test_roc)
     result_path = "./reports/testresults/"
 
     os.makedirs(result_path, exist_ok=True)
