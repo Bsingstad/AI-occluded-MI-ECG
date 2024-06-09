@@ -54,14 +54,12 @@ def run(args):
     model = tf.keras.models.load_model("./models/model_" + args.task + ".h5")
     y_hat = model.predict(X_data)
 
-    print(y_hat)
-    test_roc = roc_auc_score(y_data, y_hat)
-    print("AUROC score on test data: ", test_roc)
+    merged_data["predictions"] = y_hat
     result_path = "./reports/testresults/"
 
     os.makedirs(result_path, exist_ok=True)
-    #pd.DataFrame(data={"ID": })
-
+    print(merged_data.head(10))
+    merged_data.to_csv(result_path + "results_" + args.task + ".csv")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
