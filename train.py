@@ -29,7 +29,9 @@ def get_parser():
     parser.add_argument('-r', '--results_folder', type=str, required=True)
     parser.add_argument('-m', '--model_folder', type=str, required=True)
     parser.add_argument('-h', '--hyperparam_folder', type=str, required=True)
+    parser.add_argument('-n', '--model_name', type=str, default="model1")
     parser.add_argument('-t', '--task', type=str, default="task1")
+    
     return parser
 
 # Run the code.
@@ -49,8 +51,8 @@ def run(args):
     X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.15, random_state=1)
     model, history = run_training(X_train, y_train, X_val, y_val, config_file)
     
-    model.save("./models/model_" + args.task + ".h5")
-    model.save_weights("./models/model_weights_" + args.task + ".h5")
+    model.save("./models/model_" + args.task + "_" + args.model_name + ".h5")
+    model.save_weights("./models/model_weights_" + args.task + "_" + args.model_name + ".h5")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
