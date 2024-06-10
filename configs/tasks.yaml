@@ -4,12 +4,12 @@ task1:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 100
+      Epochs: 15
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: True
-      ModelCheckpoint: True
-      ReduceLr: True
+      EarlyStop: False
+      ModelCheckpoint: False
+      ReduceLr: False
       Depth:
       UseResidual:
       LRinit:
