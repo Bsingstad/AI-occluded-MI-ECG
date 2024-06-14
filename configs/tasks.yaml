@@ -4,11 +4,11 @@ task1:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 15
+      Epochs: 50
       BatchSize: 32
       Classification: "binary"
       EarlyStop: False
-      ModelCheckpoint: False
+      ModelCheckpoint: True
       ReduceLr: False
       Depth:
       UseResidual:
@@ -23,12 +23,12 @@ task2:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 100
+      Epochs: 50
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: True
+      EarlyStop: False
       ModelCheckpoint: True
-      ReduceLr: True
+      ReduceLr: False
       Depth:
       UseResidual:
       LRinit:
@@ -42,12 +42,12 @@ task3:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 100
+      Epochs: 50
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: True
+      EarlyStop: False
       ModelCheckpoint: True
-      ReduceLr: True
+      ReduceLr: False
       Depth:
       UseResidual:
       LRinit:
@@ -61,12 +61,12 @@ task4:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 100
+      Epochs: 50
       BatchSize: 32
       Classification: "ordinal"
-      EarlyStop: True
+      EarlyStop: False
       ModelCheckpoint: True
-      ReduceLr: True
+      ReduceLr: False
       Depth:
       UseResidual:
       LRinit:
@@ -80,12 +80,12 @@ task5:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 100
+      Epochs: 50
       BatchSize: 32
       Classification: "cat"
-      EarlyStop: True
+      EarlyStop: False
       ModelCheckpoint: True
-      ReduceLr: True
+      ReduceLr: False
       Depth:
       UseResidual:
       LRinit:
@@ -99,12 +99,12 @@ task6:
       ecg_leads: 12
    
    hyperparams:
-      Epochs: 100
+      Epochs: 50
       BatchSize: 32
       Classification: "binary"
-      EarlyStop: True
+      EarlyStop: False
       ModelCheckpoint: True
-      ReduceLr: True
+      ReduceLr: False
       Depth:
       UseResidual:
       LRinit:
