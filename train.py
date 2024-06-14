@@ -48,8 +48,8 @@ def run(args):
     X_data, y_data = load_data(args.data_folder, included_data, label_name="label")
     y_data = preprocess_labels(y_data, args.task)
     # Use validation to stop training
-    X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.15, random_state=1)
-    model, history = run_training(X_train, y_train, X_val, y_val, config_file)
+    X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.15, random_state=1)   
+    model, history = run_training(X_train, y_train, X_val, y_val, args.task, config_file)
     
     model.save("./models/model_" + args.task + "_" + args.model_name + ".h5")
     model.save_weights("./models/model_weights_" + args.task + "_" + args.model_name + ".h5")
