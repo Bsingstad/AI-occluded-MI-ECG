@@ -28,7 +28,7 @@ def get_parser():
     parser.add_argument('-c', '--config_file', type=str, required=True)
     parser.add_argument('-r', '--results_folder', type=str, required=True)
     parser.add_argument('-m', '--model_folder', type=str, required=True)
-    parser.add_argument('-h', '--hyperparam_folder', type=str, required=True)
+    parser.add_argument('-p', '--hyperparam_folder', type=str, required=True)
     parser.add_argument('-n', '--model_name', type=str, default="model1")
     parser.add_argument('-t', '--task', type=str, default="task1")
     
