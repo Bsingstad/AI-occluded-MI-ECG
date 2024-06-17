@@ -52,7 +52,7 @@ def run(args):
     #print(included_data)
 
     #y_data = preprocess_labels(y_data, args.task)
-    model = tf.keras.models.load_model("./models/model_" + args.task + "50_epoch.h5")
+    model = tf.keras.models.load_model("./models/model_" + args.task + "_50_epoch.h5")
     y_hat = model.predict(X_data)
 
     merged_data["predictions"] = y_hat
