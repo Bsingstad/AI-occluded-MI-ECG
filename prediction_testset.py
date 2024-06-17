@@ -33,6 +33,7 @@ def get_parser():
 
 # Run the code.
 def run(args):
+    RESULT_PATH = "./reports/test_results/"
     INPUT_SHAPE = (1000,12)
     if args.data_set == "ptbxl":
         X_data, raw_labels = load_dataset(args.data_folder)
@@ -51,15 +52,15 @@ def run(args):
     #print(included_data)
 
     #y_data = preprocess_labels(y_data, args.task)
-    model = tf.keras.models.load_model("./models/model_" + args.task + ".h5")
+    model = tf.keras.models.load_model("./models/model_" + args.task + "50_epoch.h5")
     y_hat = model.predict(X_data)
 
     merged_data["predictions"] = y_hat
-    result_path = "./reports/testresults/"
+    
 
-    os.makedirs(result_path, exist_ok=True)
+    os.makedirs(RESULT_PATH, exist_ok=True)
     print(merged_data.head(10))
-    merged_data.to_csv(result_path + "results_" + args.task + ".csv")
+    merged_data.to_csv(RESULT_PATH + "results_" + args.task + ".csv")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
