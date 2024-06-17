@@ -16,7 +16,7 @@ from sklearn.model_selection import StratifiedKFold
 from src.models.utils import *
 from src.models.model import *
 
-def run_training(X_train, y_train, X_val, y_val, config):
+def run_training(X_train, y_train, X_val, y_val, task, config):
     """
     TASK = "Task1"
     BATCH_SIZE = 32
@@ -58,8 +58,6 @@ def run_training(X_train, y_train, X_val, y_val, config):
         my_callbacks.append(tf.keras.callbacks.ModelCheckpoint(temp_model_folder + "model_weights.h5", monitor=monitor_variable, mode=monitor_mode, save_best_only=True, verbose=1))
     if config["hyperparams"]["ReduceLr"] == True:
         my_callbacks.append(tf.keras.callbacks.ReduceLROnPlateau(monitor=monitor_variable, mode=monitor_mode, factor=0.1, patience=3, min_lr=1e-9, verbose=1))
-    if len(my_callbacks) == 0:
-        my_callbacks = None
 
 
     if len(y_train.shape) == 1:
@@ -67,6 +65,8 @@ def run_training(X_train, y_train, X_val, y_val, config):
     else:
         num_classes = y_train.shape[1]
 
+    csv_logger = tf.keras.callbacks.CSVLogger("./reports/logs/" + task + "_trainig.csv")
+    my_callbacks.append(csv_logger)
     model = build_iception_model(input_shape = (config["model"]["ecg_len"],config["model"]["ecg_leads"]), num_classes=num_classes, clf=config["hyperparams"]["Classification"],
                                  depth=config["hyperparams"]["Depth"], use_residual=config["hyperparams"]["UseResidual"], lr_init = config["hyperparams"]["LRinit"], 
                                  kernel_size=config["hyperparams"]["KernelSize"], bottleneck_size=config["hyperparams"]["BottleneckSize"], nb_filters=config["hyperparams"]["NbFilters"])

@@ -22,8 +22,6 @@ import matplotlib.pyplot as plt
 
 print(get_formatted_date())
 
-
-
 # Parse arguments.
 def get_parser():
     description = 'Train model(s).'
@@ -31,16 +29,6 @@ def get_parser():
     parser.add_argument('-d', '--data_folder', type=str, required=True)
     parser.add_argument('-l', '--label_file_path', type=str, required=True)
     return parser
-
-# https://python.plainenglish.io/how-to-do-cross-validation-in-keras-tuner-db4b2dbe079a
-class CVTuner(kt.engine.tuner.Tuner):
-    def __init__(self, oracle, hypermodel, **kwargs):
-        super(CVTuner, self).__init__(oracle, hypermodel, **kwargs)
-        
-    def run_trial(self, trial, x, y):
-        cv_score = cross_val_score(self.hypermodel.build, x, y, trial.hyperparameters)
-        self.oracle.update_trial(trial.trial_id, {'val_AUROC': cv_score})
-
 
 # Run the code.
 def run(args):
