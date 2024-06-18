@@ -47,7 +47,8 @@ def run(args):
     print(included_data)
     X_data, y_data = load_data(args.data_folder, included_data, label_name="label")
     y_data = preprocess_labels(y_data, args.task)
-    # Use validation to stop training
+    if config_file["hyperparams"]["Classification"] == "cat":
+        y_data = tf.keras.utils.to_categorical(y_data)
     X_train, X_val, y_train, y_val = train_test_split(X_data, y_data, test_size=0.15, random_state=1)   
     model, history = run_training(X_train, y_train, X_val, y_val, args.task, config_file)
     

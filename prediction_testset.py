@@ -12,6 +12,7 @@ import sys
 import yaml
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score
+import pandas as pd
 
 from src.models.model import *
 from src.models.utils import *
@@ -36,9 +37,13 @@ def run(args):
     RESULT_PATH = "./reports/test_results/"
     INPUT_SHAPE = (1000,12)
     if args.data_set == "ptbxl":
-        X_data, raw_labels = load_dataset(args.data_folder)
-        labels = compute_label_aggregations(raw_labels, args.data_folder, "superdiagnostic")
-        y_data = labels
+        X_data = np.load(args.data_folder + "X_data_ptbxl.npy")
+        X_data = np.moveaxis(X_data,1,-1)
+        y_data = np.load(args.data_folder + "y_data_ptbxl.npy")
+        merged_data = pd.DataFrame({"labels": y_data[:,1]})
+        #X_data, raw_labels = load_dataset(args.data_folder)
+        #labels = compute_label_aggregations(raw_labels, args.data_folder, "superdiagnostic")
+        #y_data = labels
     elif args.data_set == "ahus":
         labels = read_label_file(args.label_file_path)
         df_ecg_id = ecg_id_to_df(args.data_folder)
@@ -60,7 +65,10 @@ def run(args):
 
     os.makedirs(RESULT_PATH, exist_ok=True)
     print(merged_data.head(10))
-    merged_data.to_csv(RESULT_PATH + "results_" + args.task + ".csv")
+    if args.data_set == "ptbxl":
+        merged_data.to_csv(RESULT_PATH + "results_" + args.task + "ptbxl.csv")
+    elif args.data_set == "ahus":
+        merged_data.to_csv(RESULT_PATH + "results_" + args.task + ".csv")
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
