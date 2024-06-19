@@ -60,6 +60,9 @@ def run(args):
     model = tf.keras.models.load_model("./models/model_" + args.task + "_50_epoch.h5")
     y_hat = model.predict(X_data)
 
+    if (args.task == "task4") | (args.task == "task5"):
+        y_hat = y_hat.argmax(axis=1)
+
     merged_data["predictions"] = y_hat
     
 
