@@ -59,7 +59,7 @@ def cross_val_score(model_fn, x, y, hp, task, cv=5):
         # Load the best model for evaluation
         best_model = tf.keras.models.load_model(checkpoint_filepath)
         
-        print(scores)
+        print(CLF)
         if CLF == "ordinal":
             prediction_logits = best_model.predict(test_x)
             prediction_probabilities = coral.ordinal_softmax(prediction_logits)

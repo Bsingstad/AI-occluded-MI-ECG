@@ -76,7 +76,7 @@ def run(args):
     MONITOR_MODE = "max"
 
     oracle = kt.oracles.BayesianOptimizationOracle(
-        objective=kt.Objective(MONITOR_METRIC, direction=MONITOR_MODE), max_trials=25, num_initial_points=10
+        objective=kt.Objective(MONITOR_METRIC, direction=MONITOR_MODE), max_trials=37, num_initial_points=10
     )
 
     tuner = CVTuner(
