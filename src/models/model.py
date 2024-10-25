@@ -42,7 +42,7 @@ def _shortcut_layer(input_tensor, out_tensor):
 
 def build_iception_model(input_shape, num_classes, clf="binary", depth=6, use_residual=True, lr_init = 0.001, kernel_size=40, bottleneck_size=32, nb_filters=32):
     input_layer = tf.keras.layers.Input(input_shape)
-
+    print("classes: " , num_classes)
     x = input_layer
     input_res = input_layer
 
@@ -71,7 +71,7 @@ def build_iception_model(input_shape, num_classes, clf="binary", depth=6, use_re
             metrics = [tf.keras.metrics.AUC(curve='ROC',name="AUROC", multi_label=True, num_labels=num_classes),tf.keras.metrics.AUC(curve='PR',name="AUPRC", multi_label=True, num_labels=num_classes), tf.keras.metrics.F1Score()])
 
     elif clf == "ordinal":
-        output_layer = coral.CoralOrdinal(num_classes = num_classes)(gap_layer)
+        output_layer = coral.CoralOrdinal(num_classes = 4)(gap_layer)
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
         
         model.compile(optimizer = tf.keras.optimizers.Adam(learning_rate = lr_init), loss = coral.OrdinalCrossEntropy(), 
@@ -80,6 +80,7 @@ def build_iception_model(input_shape, num_classes, clf="binary", depth=6, use_re
         raise NameError('Undefined classification task')
         
     print("Inception model built.")
+    print("num classes: ", num_classes)
     return model
 
 
