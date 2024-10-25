@@ -39,7 +39,7 @@ def run(args):
     print("Shape after merge with ecg names: ", labels.shape)
     merged_data["label"] = 0
 
-    merged_data_new = read_data_shape(args.data_folder, merged_data, label_name="label")
+    merged_data_new = read_data_shape(args.data_folder, merged_data)
 
     print("Shapes: ", np.unique(merged_data_new["shape"], return_counts=True))
 
