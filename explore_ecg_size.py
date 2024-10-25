@@ -36,7 +36,7 @@ def run(args):
     print("Shape start: ", labels.shape)
     df_ecg_id = ecg_id_to_df(args.data_folder)
     merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
-    print("Shape after merge with ecg names: ", labels.shape)
+    print("Shape after merge with ecg names: ", merged_data.shape)
     merged_data["label"] = 0
 
     merged_data_new = read_data_shape(args.data_folder, merged_data)

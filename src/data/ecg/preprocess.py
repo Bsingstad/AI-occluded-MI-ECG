@@ -81,7 +81,7 @@ def read_data_shape(file_path, files_and_labels):
     for _, row in tqdm(files_and_labels.iterrows()):
         ecg = np.load(os.path.join(file_path, row["jobID_JR"] + ".npy"))
         zero_array.append((ecg == 0).all())
-        ecg_shape.append(ecg.shape)
+        ecg_shape.append(ecg.shape[0])
     files_and_labels["shape"] = np.asarray(ecg_shape)
     files_and_labels["zero"] = np.asarray(zero_array)
     return files_and_labels
