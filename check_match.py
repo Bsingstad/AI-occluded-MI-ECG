@@ -34,8 +34,9 @@ def run(args):
     labels = read_label_file(args.label_file_path)
     df_ecg_id = ecg_id_to_df(args.data_folder)
     merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
-    included_data = inclusion_exclusion(merged_data, args.task)
-    print(included_data)
+    print(merged_data.shape)
+    #included_data = inclusion_exclusion(merged_data, args.task)
+    #print(included_data)
 
 if __name__ == '__main__':
     run(get_parser().parse_args(sys.argv[1:]))
