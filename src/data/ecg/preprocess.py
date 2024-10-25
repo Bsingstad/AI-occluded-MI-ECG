@@ -9,6 +9,10 @@ def read_label_file(path, verbose=1):
     labels = pd.read_csv(path, sep=",")
     if verbose == 1:
         print("Number of annotated ECGs in label file: ", len(labels))
+
+    if "jobID" in labels.columns:
+        labels = labels.rename(columns={"jobID":"jobID_JR"})
+
     return labels
 
 def ecg_id_to_df(ecg_files_path):
