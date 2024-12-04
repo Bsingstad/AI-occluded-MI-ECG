@@ -1,62 +1,42 @@
-#!/usr/bin/env python
-
-# This file contains functions for training models. You can run it as follows:
-#
-#   python train.py -d data -c config -r results
-#
-# where 'data' is a folder containing the data, 'config' is a file containing the model configs, 'results' is a folder for storing the results and 'model' is a folder to store the models
-# verbosity flag.
-
-import argparse
-import sys
-import yaml
-import numpy as np
-import keras_tuner as kt
 import os
-
-from src.models.model import *
-from src.models.utils import *
-from src.models.tuning import model_builder, cross_val_score, build_model
-from src.data.ecg.preprocess import read_label_file, ecg_id_to_df, merge_labels_and_ecg_id, inclusion_exclusion, read_config_file, load_data, preprocess_labels
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-print(get_formatted_date())
 
-# Parse arguments.
-def get_parser():
-    description = 'Train model(s).'
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('-d', '--data_folder', type=str, required=True)
-    parser.add_argument('-l', '--label_file_path', type=str, required=True)
-    return parser
+ecg_path = "../../../data/ahus_ecg/dataset_JR/"
 
-# Run the code.
-def run(args):
-    # implement code here
-    #train_digitization_model(args.data_folder, args.model_folder, args.verbose) ### Teams: Implement this function!!!
-    #train_dx_model(args.data_folder, args.model_folder, args.verbose) ### Teams: Implement this function!!!
-    mydir = "../plot_ecgs/"
-    os.makedirs(mydir, exist_ok=True)
-    labels = read_label_file(args.label_file_path)
-    df_ecg_id = ecg_id_to_df(args.data_folder)
-    merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
-    included_data = inclusion_exclusion(merged_data, 1)
-    included_data = included_data[included_data["label"] == 3]
-
-    print(included_data.head())
-    X_data, y_data = load_data(args.data_folder, included_data, label_name="label")
-    y_data = preprocess_labels(y_data)
-    for i in range(10):
-        plt.figure(figsize=(12,6))
-        for j in range(12):
-            plt.subplot(4, 3, j+1)
-            plt.plot(X_data[i,:,j])
-        plt.savefig(mydir + f"mi_ecg_{i}.png")
-        plt.show()  
+df = pd.read_csv("./ecgs_matched_in_gcp051124.csv")
+df = df.dropna()
 
 
 
-if __name__ == '__main__':
-    run(get_parser().parse_args(sys.argv[1:]))
+ecg_len = 120000
+
+ecg_len = int(i)
+print(ecg_len)
+
+df_select = df[df["ecg_shape"]==ecg_len]
+print(df_select.shape)
 
 
+ecg_id = df_select["jobID"].values[0]
+
+
+ecg = np.loadtxt(ecg_path + ecg_id + ".csv",delimiter=',')
+
+#plt.figure(figsize=(12,3))
+#plt.plot(ecg[:1000])
+#plt.savefig("./plot_ecgs/" + f"example1_1.png")
+
+ecg_reshape = np.reshape(ecg, (-1, 12), order="A")
+print(ecg_reshape.shape)
+
+
+plt.figure(figsize=(12,6))
+for i in range(12):
+    plt.subplot(4, 3, i+1)
+    plt.plot(ecg_reshape[:,i])
+#plt.savefig("./plot_ecgs/" + f"example1.png")
+plt.savefig("./plot_ecgs/" + f"example_" + str(ecg_len) + "_ecg_length.png")
+plt.show()  
