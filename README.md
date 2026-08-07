@@ -15,6 +15,9 @@ with actuall filepaths
 Perform prediction on test set:
     python prediction_testset.py -d "../npy_ecg_ahus_100hz/" -s "ahus" -l "../labels_test.csv" -t "task1"
 
+Find data
+    "../../../data/ahus_ecg/dataset_JR/"
+
 
 
 

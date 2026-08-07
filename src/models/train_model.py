@@ -14,7 +14,7 @@ import json
 from sklearn.model_selection import StratifiedKFold
 
 from src.models.utils import *
-from src.models.model import *
+from src.models.model import build_inception_model
 
 def run_training(X_train, y_train, X_val, y_val, task, config):
     """
@@ -67,7 +67,7 @@ def run_training(X_train, y_train, X_val, y_val, task, config):
 
     csv_logger = tf.keras.callbacks.CSVLogger("./reports/logs/" + task + "_trainig.csv")
     my_callbacks.append(csv_logger)
-    model = build_iception_model(input_shape = (config["model"]["ecg_len"],config["model"]["ecg_leads"]), num_classes=num_classes, clf=config["hyperparams"]["Classification"],
+    model = build_inception_model(input_shape = (config["model"]["ecg_len"],config["model"]["ecg_leads"]), num_classes=num_classes, clf=config["hyperparams"]["Classification"],
                                  depth=config["hyperparams"]["Depth"], use_residual=config["hyperparams"]["UseResidual"], lr_init = config["hyperparams"]["LRinit"], 
                                  kernel_size=config["hyperparams"]["KernelSize"], bottleneck_size=config["hyperparams"]["BottleneckSize"], nb_filters=config["hyperparams"]["NbFilters"])
     

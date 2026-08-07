@@ -2,3 +2,6 @@ localDev/*
 plot_output/*
 train_temp.ipynb
 venv
+temp_train/*
+**/__pycache__/
+models/*

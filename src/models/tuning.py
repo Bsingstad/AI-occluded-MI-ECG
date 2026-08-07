@@ -4,11 +4,16 @@ import numpy as np
 import os
 import shutil
 import coral_ordinal as coral
+from src.models.model import _inception_module, _shortcut_layer, ROCMetric
 
-from src.models.model import _inception_module, _shortcut_layer
 
+def cross_val_score(model_fn, x, y, hp, task, cv=3):
 
-def cross_val_score(model_fn, x, y, hp, task, cv=5):
+    MONITOR_METRIC = "val_AUROC"
+    MONITOR_MODE = "max"
+    EPOCHS = 15
+    BS = 32
+
     if task == "task1":
         CLF = "binary"
     elif task == "task2":
@@ -36,12 +41,6 @@ def cross_val_score(model_fn, x, y, hp, task, cv=5):
         os.makedirs(checkpoint_filepath, exist_ok=True)
         checkpoint_filepath += 'model.h5'
 
-        if CLF == "ordinal":
-            MONITOR_METRIC = "val_loss"
-            MONITOR_MODE = "min"
-        else: 
-            MONITOR_METRIC = "val_AUROC"
-            MONITOR_MODE = "max"
 
         # Create the ModelCheckpoint callback
         checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
@@ -52,25 +51,25 @@ def cross_val_score(model_fn, x, y, hp, task, cv=5):
         )
 
         # Fit the model
-        model.fit(train_x, train_y, validation_data=(test_x, test_y),
-                  epochs=15, verbose=1, callbacks=[checkpoint_callback])
+        model.fit(train_x, train_y, validation_data=(test_x, test_y), batch_size=BS,
+                  epochs=EPOCHS, verbose=1, 
+                  #callbacks=[checkpoint_callback]
+                  )
         
         # Load the best model for evaluation
         best_model = tf.keras.models.load_model(checkpoint_filepath)
         scores = best_model.evaluate(test_x, test_y, verbose=0)
         print(scores)
-        if CLF == "ordinal":
-            outcomes.append(scores)
-        else:
-            outcomes.append(scores[-1])  # Assuming the metric of interest is the last one
+
+        outcomes.append(scores[-1])  # Assuming the metric of interest is the last one
     shutil.rmtree("./cv_models/")
     return np.mean(outcomes)
     
 
 
-def build_model(hp, clf="binary"):
+def build_model(hp, clf="ordinal", input_shape=(1000,12)):
     print("Build " + clf + " model..")
-    input_layer = tf.keras.layers.Input((1000,12))
+    input_layer = tf.keras.layers.Input(input_shape)
     x = input_layer
     input_res = input_layer
     for _ in range(hp.Int('depth', min_value=3, max_value=12, step=3, default=6)):
@@ -88,25 +87,25 @@ def build_model(hp, clf="binary"):
     if clf == "binary":
         output_layer = tf.keras.layers.Dense(units = 1 ,activation="sigmoid")(gap_layer)
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
-        model.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=hp.Choice('learning_rate', values=[1e-5, 1e-4, 1e-3, 1e-2], default=1e-3)),
+        model.compile(optimizer=tf.keras.optimizers.AdamW(learning_rate=hp.Choice('learning_rate', values=[1e-5, 1e-4, 1e-3, 1e-2], default=1e-3)),
             loss=tf.keras.losses.BinaryFocalCrossentropy(), metrics = [tf.keras.metrics.AUC(curve='ROC',name="AUROC")])
     
     elif clf == "cat":
         output_layer = tf.keras.layers.Dense(units = 4 ,activation="softmax")(gap_layer)
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
-        model.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=hp.Choice('learning_rate', values=[1e-5, 1e-4, 1e-3, 1e-2], default=1e-3)),
+        model.compile(optimizer=tf.keras.optimizers.AdamW(learning_rate=hp.Choice('learning_rate', values=[1e-5, 1e-4, 1e-3, 1e-2], default=1e-3)),
             loss=tf.keras.losses.CategoricalFocalCrossentropy(), metrics = [tf.keras.metrics.AUC(curve='ROC',name="AUROC", multi_label=True, num_labels=4)])
 
     elif clf == "ordinal":
         output_layer = coral.CoralOrdinal(num_classes = 4)(gap_layer)
         model = tf.keras.models.Model(inputs=input_layer, outputs=output_layer)
-        model.compile(optimizer=tf.keras.optimizers.Adam(
+        model.compile(optimizer=tf.keras.optimizers.AdamW(
             learning_rate=hp.Choice('learning_rate', values=[1e-5, 1e-4, 1e-3, 1e-2], default=1e-3)),
-            loss=coral.OrdinalCrossEntropy())
+            loss=coral.OrdinalCrossEntropy(), metrics = [ROCMetric(num_classes=4, name="AUROC", curve="ROC")])
 
     return model
 
-def model_builder(hp, clf="binary"):
+def model_builder(hp, clf="ordinal"):
     return build_model(hp, clf)
 
 

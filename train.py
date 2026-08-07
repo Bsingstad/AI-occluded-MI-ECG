@@ -11,12 +11,13 @@ import argparse
 import sys
 import yaml
 from sklearn.model_selection import train_test_split
+import tensorflow as tf
 
 from src.models.model import *
 from src.models.utils import get_best_hyperparameters
 from src.models.train_model import run_training
 from src.data.ecg.preprocess import read_label_file, ecg_id_to_df, merge_labels_and_ecg_id, inclusion_exclusion, read_config_file, load_data, preprocess_labels
-
+from src.data.ecg.load_data import load_ecg
 
 
 # Parse arguments.
@@ -40,6 +41,7 @@ def run(args):
     config_file = read_config_file(args.config_file)
     config_file = config_file[args.task]
     config_file = get_best_hyperparameters(args.hyperparam_folder, args.task, config_file)
+    
     labels = read_label_file(args.label_file_path)
     df_ecg_id = ecg_id_to_df(args.data_folder)
     merged_data = merge_labels_and_ecg_id(labels, df_ecg_id)
