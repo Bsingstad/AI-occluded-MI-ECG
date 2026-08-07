@@ -1,0 +1,319 @@
+import argparse
+import sys
+import yaml
+from sklearn.model_selection import train_test_split
+import pandas as pd
+import numpy as np
+from tqdm import tqdm
+import tensorflow as tf
+from src.models.utils import *
+from src.models.model import build_inception_model, build_convNeXt_model
+import matplotlib.pyplot as plt
+import os
+import coral_ordinal as coral
+from scipy import signal
+import shutil
+from src.models.model import *
+from src.models.utils import get_best_hyperparameters
+from src.models.train_model import run_training
+from src.data.ecg.preprocess import read_label_file, ecg_id_to_df, merge_labels_and_ecg_id, inclusion_exclusion,inclusion_exclusion_new, read_config_file, load_data, preprocess_labels, parse_csv
+from src.data.ecg.load_data import load_ecg
+from src.data.ecg.augmentation import create_ecg_dataloader
+import psutil
+import json
+from sklearn.preprocessing import StandardScaler
+import pickle
+from scipy.signal import iirnotch, filtfilt, freqz
+import json
+from imblearn.keras import BalancedBatchGenerator
+from imblearn.under_sampling import NearMiss
+
+
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'  # Suppress warnings and info messages
+
+
+from sklearn.metrics import precision_score, recall_score, confusion_matrix
+
+from scipy.signal import butter, filtfilt
+
+def scale_signals(X_train, X_validation, scaler_path):
+    # Standardize data such that mean 0 and variance 1
+    ss = StandardScaler()
+    ss.fit(np.vstack(X_train).flatten()[:,np.newaxis].astype(float))
+    
+    # Save Standardizer data
+    with open(scaler_path + ".pkl", 'wb') as ss_file:
+        pickle.dump(ss, ss_file)
+
+    return apply_standardizer(X_train, ss), apply_standardizer(X_validation, ss)
+
+def apply_standardizer(X, ss):
+    X_tmp = []
+    for x in X:
+        x_shape = x.shape
+        X_tmp.append(ss.transform(x.flatten()[:,np.newaxis]).reshape(x_shape))
+    X_tmp = np.array(X_tmp)
+    return X_tmp
+
+def remove_baseline_wander(ecgs, fs=100, cutoff=0.5, order=5):
+    """
+    Remove baseline wander from ECG signals.
+    
+    Parameters:
+    - ecgs: NumPy array of shape (n, s, c), the ECG data.
+    - fs: Sampling frequency (Hz).
+    - cutoff: High-pass filter cutoff frequency (Hz).
+    - order: Order of the Butterworth filter.
+    
+    Returns:
+    - filtered_ecgs: NumPy array of the same shape as input with baseline wander removed.
+    """
+    # Design a Butterworth high-pass filter
+    nyquist = 0.5 * fs
+    normal_cutoff = cutoff / nyquist
+    b, a = butter(order, normal_cutoff, btype='high', analog=False)
+    
+    # Initialize filtered_ecgs array
+    filtered_ecgs = np.zeros_like(ecgs)
+    
+    # Apply the filter to each ECG signal in each channel
+    for i in range(ecgs.shape[0]):
+        for j in range(ecgs.shape[2]):
+            filtered_ecgs[i, :, j] = filtfilt(b, a, ecgs[i, :, j])
+    
+    return filtered_ecgs
+
+def notch_filter(ecg_data, fs=100, f0=50, Q=30.0):
+    """
+    Apply a 50 Hz notch filter to ECG signals.
+
+    Parameters:
+    ecg_data (numpy.ndarray): Input ECG data with shape (number of signals, signal length, channels).
+    fs (float): Sampling frequency in Hz.
+    f0 (float): Frequency to be removed (notch frequency) in Hz.
+    Q (float): Quality factor of the notch filter.
+
+    Returns:
+    numpy.ndarray: Filtered ECG data with the same shape as the input.
+    """
+    # Design the notch filter
+    b, a = iirnotch(f0, Q, fs)
+
+    # Apply the filter to each signal and channel
+    filtered_data = np.zeros_like(ecg_data)
+    for i in range(ecg_data.shape[0]):  # Loop over signals
+        for j in range(ecg_data.shape[2]):  # Loop over channels
+            filtered_data[i, :, j] = filtfilt(b, a, ecg_data[i, :, j])
+
+    return filtered_data
+
+
+def plot_12_lead_ecg(ecg_data, sampling_rate, description):
+    """
+    Plots a 12-lead ECG.
+
+    Parameters:
+        ecg_data: np.ndarray
+            ECG data array of shape (n_samples, n_channels). Each channel corresponds to a lead.
+        sampling_rate: int
+            Sampling rate of the ECG data (in Hz).
+    """
+    leads = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"]
+
+    # Check if data matches expected dimensions
+    if ecg_data.shape[1] != 12:
+        raise ValueError("Expected 12 channels for 12-lead ECG data.")
+
+    n_samples = ecg_data.shape[0]
+    time = np.arange(n_samples) / sampling_rate
+
+    fig, axes = plt.subplots(12, 1, figsize=(10, 15), sharex=True)
+
+    for i in range(12):
+        ax = axes[i]  # Select the i-th subplot
+        ax.plot(time, ecg_data[:, i], label=leads[i])
+        ax.set_ylabel(leads[i])
+        ax.grid(True)
+        ax.legend(loc="upper right")
+
+    axes[-1].set_xlabel("Time (s)")
+    plt.tight_layout()
+    plt.savefig("./reports/figures/" + description + ".png")
+
+# Assuming you have true labels (y_true) and predicted probabilities (y_pred_probs)
+# Convert predicted probabilities to class predictions
+def compute_metrics(y_true, y_pred_probs, class_index):
+    # Get predictions as class indices
+    y_pred = np.argmax(y_pred_probs, axis=1)
+    y_true = np.argmax(y_true, axis=1)
+    
+    # Calculate precision and recall (sensitivity) for the specific class
+    precision = precision_score(y_true, y_pred, labels=[class_index], average='macro')
+    sensitivity = recall_score(y_true, y_pred, labels=[class_index], average='macro')
+    
+    # Calculate specificity
+    cm = confusion_matrix(y_true, y_pred, labels=np.unique(y_true))
+    true_negatives = np.sum(cm) - (np.sum(cm[class_index, :]) + np.sum(cm[:, class_index]) - cm[class_index, class_index])
+    false_positives = np.sum(cm[:, class_index]) - cm[class_index, class_index]
+    specificity = true_negatives / (true_negatives + false_positives)
+
+    return precision, sensitivity, specificity
+
+
+
+def batch_generator(generator, batch_size=32, ecg_len=5000, channels=12): 
+    batch_features = np.zeros((batch_size,ecg_len, channels))
+    batch_labels = np.zeros((batch_size,1)) 
+    while True:
+        for i in range(batch_size):
+            batch_features[i], batch_labels[i] = next(generator)
+        yield batch_features, batch_labels
+        
+def generate_data(df, data_folder,fs=500,time=10):
+    while True:
+        for _, row in df.iterrows():
+            ecg_file = np.loadtxt(os.path.join(data_folder, row["jobID"] + ".csv"),delimiter=',', dtype='int16')
+            ecg_reshape = np.reshape(ecg_file, (-1, 12), order="A")
+            ecg_resample = signal.resample(ecg_reshape, fs * time , axis=0)
+            y_data = int(row["label"])
+            """
+            y_data = np.zeros(4)
+            if "label" in row and not np.isnan(row["label"]):
+                y_data[int(row["label"])] = 1
+            else:
+                raise ValueError("Invalid label detected in row: {}".format(row))
+            y_data = np.expand_dims(y_data,0)
+            """
+            yield ecg_resample, y_data
+
+
+def read_cv_file(path):
+    with open(path) as f:
+        d = json.load(f)
+    return d
+
+# Parse arguments.
+def get_parser():
+    description = 'Train model(s).'
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument('-l', '--train_labels', type=str, required=True)
+    parser.add_argument('-t', '--test_labels', type=str, required=True)
+    parser.add_argument('-c', '--cv_files', type=str, required=True)
+    parser.add_argument('-d', '--data_folder', type=str, required=True)
+    return parser
+
+# Run the code.
+def run(args):
+
+    print("Free mem: ", psutil.virtual_memory())
+    EPOCHS = 10
+    BS = 64
+    MONITOR_METRIC = "val_AUROC"
+    MONITOR_MODE = "max"
+    RMV_BLW = False
+    STD_SCALE = False
+    NOTCH_FILTER = False
+    DEPTH = 6
+    USE_RESIDUAL = True
+    LR_INIT = 0.001
+    KERNEL_SIZE = 40
+    BOTTLENECK_SIZE = 32
+    NB_FILTERS = 32
+    FS = 100
+    TASK = "task6"
+
+    ECG_SAMPLE_PLOT = 102
+
+    model_str = f"{FS}Hz_inception_{TASK}_depth_{DEPTH}_bsize_{BS}_train_all_data"
+
+    
+    train_name = "train_ecgs"
+    test_name = "test_ecgs"
+    
+    ecg_len = int(FS *10)
+    train_path = "./data/processed/" + train_name + "_" + str(FS) + "hz.npy"
+    test_path = "./data/processed/" + test_name + "_" + str(FS) + "hz.npy"
+
+    df_dev = read_label_file(args.train_labels)
+
+    
+    # Set memory limit for GPU
+    gpus = tf.config.list_physical_devices('GPU')
+    if gpus:
+        try:
+            tf.config.experimental.set_virtual_device_configuration(
+                gpus[0],
+                [tf.config.experimental.VirtualDeviceConfiguration(memory_limit=10240)]  # 10 GB, adjust as needed
+            )
+        except RuntimeError as e:
+            print(e)
+
+
+    load_ecg(args.data_folder, df_dev["jobID"], FS, name=train_name)
+
+    X_dev = np.load(train_path)
+        
+    X_dev, df_dev = inclusion_exclusion_new(X_dev, df_dev, TASK)
+
+    print(f"Total number of ECGs in train set (after exclusions): {X_dev.shape[0]}")
+
+    plot_12_lead_ecg(X_dev[ECG_SAMPLE_PLOT,:,:], sampling_rate=FS, description="before_preprocessing")
+
+    if RMV_BLW == True:
+        print("Removing baseline wander..")
+        X_dev = remove_baseline_wander(X_dev, fs = FS)
+        plot_12_lead_ecg(X_dev[ECG_SAMPLE_PLOT,:,:], sampling_rate=FS, description="baseline_removal")
+    
+    if NOTCH_FILTER == True:
+        print("Applying notch filter..")
+        X_dev = notch_filter(X_dev)
+        plot_12_lead_ecg(X_dev[ECG_SAMPLE_PLOT,:,:], sampling_rate=FS, description="notch_filter")
+
+    if STD_SCALE == True:
+        print("Applying standard scaler..")
+        #X_train, X_val = scale_signals(X_train, X_val, "./models/scaler/" + model_str)
+        #plot_12_lead_ecg(X_tran[ECG_SAMPLE_PLOT,:,:], sampling_rate=FS, description="std_scale")
+
+
+    y_dev = df_dev["label"]
+    #y_test = df_test["label"]
+
+    y_dev = preprocess_labels(y_dev, TASK)
+    #y_test = preprocess_labels(y_test, TASK)
+
+    
+    if TASK == "task5":
+        y_dev = tf.keras.utils.to_categorical(y_dev)
+
+        #y_test = tf.keras.utils.to_categorical(y_test)
+    
+    print(X_dev.shape)
+    print(y_dev.shape)
+    
+    print("Klasser trening :",np.unique(y_dev, return_counts=True))
+    #print("Klasser test :",np.unique(y_test, return_counts=True))
+
+
+    if len(y_dev.shape) == 1:
+        num_classes = 1
+    else:
+        num_classes = y_dev.shape[1]
+
+
+    model = build_inception_model(input_shape = (ecg_len,12), num_classes=num_classes, clf=TASK, use_residual=USE_RESIDUAL, 
+            lr_init = LR_INIT, kernel_size=KERNEL_SIZE, bottleneck_size=BOTTLENECK_SIZE, nb_filters=NB_FILTERS)
+
+
+    print("Free mem: ", psutil.virtual_memory())
+    history = model.fit(x=X_dev, y=y_dev, batch_size=BS, epochs=EPOCHS, steps_per_epoch=X_dev.shape[0]/BS,
+                        shuffle=True, verbose=1)
+
+
+    model.save_weights("./models/final/" + model_str + ".weights.h5")
+    
+
+
+    
+
+if __name__ == '__main__':
+    run(get_parser().parse_args(sys.argv[1:]))

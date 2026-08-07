@@ -1,0 +1,44 @@
+Culprit confusion matrices for each segment:
+Segment 0:
+[[2689    4]
+ [  39    0]]
+
+Segment 1:
+[[2414    4]
+ [ 298   16]]
+
+Segment 2:
+[[2230   16]
+ [ 448   38]]
+
+Segment 3:
+[[2469    2]
+ [ 258    3]]
+
+Segment 4:
+[[2732    0]
+ [   0    0]]
+
+Stenosis MAE for each segment:
+Segment 0: 1.0432
+Segment 1: 0.8808
+Segment 2: 0.6352
+Segment 3: 0.5216
+Segment 4: 0.6054
+Segment 5: 0.9914
+Segment 6: 1.1364
+Segment 7: 0.5507
+Segment 8: 0.7808
+Segment 9: 0.3601
+Segment 10: 0.8623
+Segment 11: 0.6835
+Segment 12: 0.4029
+Segment 13: 0.7178
+Segment 14: 0.1549
+Segment 15: 0.0853
+Segment 16: 0.3796
+Segment 17: 0.3775
+Segment 18: 0.3092
+Segment 19: 0.3331
+
+Overall MAE for stenosis: 0.5906

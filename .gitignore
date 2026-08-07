@@ -5,3 +5,9 @@ venv
 temp_train/*
 **/__pycache__/
 models/*
+wandb/*
+*.db
+*.log
+data/*
+AI-occluded-MI-ECG/
+*pth
