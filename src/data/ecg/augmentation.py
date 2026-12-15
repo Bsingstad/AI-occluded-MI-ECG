@@ -231,6 +231,26 @@ def notch_filter(ecg_data, fs=500, f0=50, Q=30.0):
     b, a = iirnotch(f0, Q, fs)
     return filtfilt(b, a, ecg_data, axis=1)
 
+def zscore_scale_pr_patient_pr_lead(data):
+    """
+    Z-score standardization applied per patient (axis=0) and per lead (axis=2).
+    Scales each signal segment to zero mean and unit variance.
+
+    Args:
+        data: numpy array of shape (n_patients, n_samples, n_leads)
+
+    Returns:
+        scaled: numpy array of same shape, mean 0 / std 1 per patient per lead
+    """
+    # Compute mean and std across the time axis (axis=1), keepdims to broadcast
+    mean_vals = data.mean(axis=1, keepdims=True)
+    std_vals = data.std(axis=1, keepdims=True)
+
+    # Avoid division by zero (constant signals)
+    std_vals = np.where(std_vals == 0, 1.0, std_vals)
+
+    scaled = (data - mean_vals) / std_vals
+    return scaled
 
 def add_noise(ecg, noise_std=0.01):
     """

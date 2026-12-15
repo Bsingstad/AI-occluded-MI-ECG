@@ -11,3 +11,9 @@ wandb/*
 data/*
 AI-occluded-MI-ECG/
 *pth
+data/*
+reports/*
+AI-occluded-MI-ECG/*
+temp_train/*
+eval/*
+plot_ecgs/*
