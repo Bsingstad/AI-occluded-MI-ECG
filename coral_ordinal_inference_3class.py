@@ -23,6 +23,7 @@ from sklearn.metrics import (
 )
 
 from src.models.foundation_model import ft_12lead_ECGFounder_ordinal
+from src.visualization.nstemi_subtyping import run_nstemi_subtyping, run_controls_vs_missed, load_median_beats
 from src.models.losses import CoralFocalLoss
 from src.models.optimizers import AdamMuon
 from src.data.ecg.load_data import ECGDataset, load_ecg
@@ -69,10 +70,10 @@ HP = {
     "gamma":         [1.03, 0.37],
     "alpha":         [0.23, 0.86],
     "class_weights": [0.75, 0.16],
-    "initial_lr":    0.027, # egentlig 0.067
-    "rmv_blw":       False,
+    "initial_lr":    0.067, # egentlig 0.067
+    "rmv_blw":       True,
     "notch_filter":  True,
-    "low_pass":      False,
+    "low_pass":      True,
     "minmax_scale":  True, 
 }
 
@@ -102,7 +103,7 @@ CON_HP = {
 EPOCHS_SCHEDULE = [
     (2, []),
     (2, ["conv3", "conv2"]),
-    (2, ["se_fc1", "se_fc2"]),
+    (1, ["se_fc1", "se_fc2"]),
     (2, "all"),
 ]
 
@@ -369,9 +370,23 @@ def load_data(args):
 
     jobid_train = np.asarray(df_train["jobID"])
     jobid_test  = np.asarray(df_test["jobID"])
+    jobid_test_all = jobid_test.copy()
 
     X_train, jobid_train, df_train = inclusion_exclusion_new(X_train, jobid_train, df_train, TASK)
     X_test,  jobid_test,  df_test  = inclusion_exclusion_new(X_test,  jobid_test,  df_test,  TASK)
+
+    # Median beats from make_median_beats.py (optional), aligned to the rows kept above
+    median_test = None
+    median_path = test_path.replace(".npy", "_median.npy")
+    if os.path.isfile(median_path):
+        median_all = load_median_beats(median_path)
+        if len(median_all) == len(jobid_test_all):
+            median_test = median_all[pd.Index(jobid_test_all).get_indexer(jobid_test)]
+            print(f"Loaded median beats {median_path}: {median_test.shape}")
+        else:
+            print(f"Ignoring {median_path}: {len(median_all)} rows but the test set has {len(jobid_test_all)}")
+    else:
+        print(f"No median beats at {median_path} (run make_median_beats.py) -- NSTEMI subtyping will be skipped")
 
     if HP["rmv_blw"]:
         X_train = remove_baseline_wander(X_train, fs=FS)
@@ -398,7 +413,7 @@ def load_data(args):
     print(f"Train: {X_train.shape}, classes={np.unique(y_train.flatten(), return_counts=True)}")
     print(f"Test:  {X_test.shape},  classes={np.unique(y_test.flatten(),  return_counts=True)}")
 
-    return X_train, y_train, X_test, y_test, stemi_train, df_test
+    return X_train, y_train, X_test, y_test, stemi_train, df_test, median_test
 
 
 # -----------------------------
@@ -468,7 +483,7 @@ def evaluate(model, testloader, df_test, global_step):
 
 # -----------------------------
 def train(args):
-    X_train, y_train, X_test, y_test, stemi_train, df_test = load_data(args)
+    X_train, y_train, X_test, y_test, stemi_train, df_test, median_test = load_data(args)
 
     model = ft_12lead_ECGFounder_ordinal(
         DEVICE, MODEL_PATH, n_classes=N_CLASSES, linear_prob=True
@@ -667,6 +682,29 @@ def train(args):
     wandb.log({"umap_latent_test": wandb.Image(fig)}, step=global_step)
     plt.close(fig)
     print(f"Saved UMAP to {umap_path}")
+
+    # ── OMI subtyping from the median beats (only if make_median_beats.py has been run) ──
+    # Only true class-2 (OMI) recordings are analysed; NSTEMI and STEMI are clustered separately.
+    if median_test is not None:
+        paths = run_controls_vs_missed(
+            df_test, y_test_flat, np.argmax(all_probs, axis=1), median_test,
+            "./reports/figures/foundation_model/omi_subtyping/", stemi_column=STEMI_COLUMN, fs=FS,
+        )
+        for key, p in paths.items():
+            wandb.log({f"omi_subtyping/{key}": wandb.Image(p)}, step=global_step)
+
+        # Probability evolution is plotted per cluster (below), not pooled across the whole group --
+        # pooling STEMI/NSTEMI wholesale washed out any trend with the predicted OMI score.
+        for group in ("NSTEMI", "STEMI"):
+            paths = run_nstemi_subtyping(
+                None, df_test, y_test_flat, np.argmax(all_probs, axis=1), embedding,
+                "./reports/figures/foundation_model/omi_subtyping/",
+                stemi_column=STEMI_COLUMN, class_names=base_names + ["Emergent reperfusion"],
+                fs=FS, seed=SEED, median_beats=median_test, group=group, probs=all_probs[:, 2],
+            )
+            for key, p in paths.items():
+                if p.endswith(".png"):
+                    wandb.log({f"omi_subtyping/{group}/{key}": wandb.Image(p)}, step=global_step)
 
     wandb.run.summary["final_macro_auroc"] = final_metrics.get("test/macro_AUROC", 0)
     for k, v in final_metrics.items():

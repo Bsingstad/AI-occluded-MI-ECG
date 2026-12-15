@@ -36,6 +36,7 @@ from src.data.ecg.augmentation import (
     remove_baseline_wander,
     notch_filter,
     lowpass_filter,
+    zscore_scale_pr_patient_pr_lead,
 )
 from coral_pytorch.dataset import levels_from_labelbatch
 from coral_pytorch.losses import coral_loss
@@ -71,10 +72,10 @@ HP = {
     "alpha":         [0.46, 0.13, 0.89],
     "class_weights": [0.81, 0.62, 0.57],
     "initial_lr":    0.06, # egentlig 0.067
-    "rmv_blw":       False,
-    "notch_filter":  False,
+    "rmv_blw":       True,
+    "notch_filter":  True,
     "low_pass":      True,
-    "minmax_scale":  False, 
+    "minmax_scale":  True, # minmax er z-score
 }
 """
 HP = {
@@ -404,8 +405,10 @@ def load_data(args):
         X_train = lowpass_filter(X_train)
         X_test  = lowpass_filter(X_test)
     if HP["minmax_scale"]:
-        X_train = minmax_scale_pr_patient_pr_lead(X_train)
-        X_test  = minmax_scale_pr_patient_pr_lead(X_test)
+        X_train = zscore_scale_pr_patient_pr_lead(X_train)
+        X_test  = zscore_scale_pr_patient_pr_lead(X_test)
+        #X_train = minmax_scale_pr_patient_pr_lead(X_train)
+        #X_test  = minmax_scale_pr_patient_pr_lead(X_test)
 
     y_train = np.expand_dims(np.asarray(preprocess_labels(df_train["label"], TASK)), 1)
     y_test  = np.expand_dims(np.asarray(preprocess_labels(df_test["label"],  TASK)), 1)
