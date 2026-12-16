@@ -55,7 +55,7 @@ def _scan(args):
 
 
 def _import_chongqing(args):
-    import_chongqing(args.source, args.out, fs=args.fs, max_minutes=args.max_hours * 60,
+    import_chongqing(args.source, args.out, args.labels, fs=args.fs, max_minutes=args.max_hours * 60,
                      units_per_mv=args.units_per_mv)
 
 
@@ -104,8 +104,10 @@ def _parser():
     scan.add_argument("out", help="output CSV file")
 
     chongqing = add("import-chongqing", _import_chongqing, "Convert the open Chongqing dataset to extra training data.")
-    chongqing.add_argument("source", help="dataset folder, with CSV/CSV/train.csv and ECG_row_data/row_data")
+    chongqing.add_argument("source", help="dataset folder with the .hea and .dat files (also in subfolders)")
     chongqing.add_argument("out", help="output folder, such as data/external/chongqing")
+    chongqing.add_argument("--labels", metavar="FILE",
+                           help="label table (default: CSV/CSV/train.csv in the dataset folder)")
     chongqing.add_argument("--max-hours", type=float, default=72,
                            help="leave out acute cases with an ECG this long before angiography (default: %(default)s)")
     chongqing.add_argument("--units-per-mv", type=float, default=1000,

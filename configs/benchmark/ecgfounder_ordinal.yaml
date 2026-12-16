@@ -1,6 +1,8 @@
 # The final model of the study. Tuned for this head.
 extends: ../ecgfounder.yaml
 
+preprocessing: {minmax: false, zscore_leads: true}   # checked on the study data: gives the best original model
+
 head:
   name: ordinal            # plain CORAL loss
 

@@ -33,16 +33,17 @@ OTHER = ["CTO", "PCI", "LM", "PLAD", "MLAD", "DLAD", "DB", "PLCX", "MLCX", "DLCX
 HIGHEST_PLAUSIBLE_VALUE = 32_000  # 32 mV; the files can hold values up to 32767
 
 
-def import_chongqing(source, out_dir, fs=500, max_minutes=72 * 60, units_per_mv=1000):
+def import_chongqing(source, out_dir, labels_file=None, fs=500, max_minutes=72 * 60, units_per_mv=1000):
     """Write labels.csv, ecgs_<fs>hz.npy and import_summary.csv to `out_dir`.
 
-    source: the dataset folder, with CSV/CSV/train.csv and ECG_row_data/row_data. (test.csv has no labels.)
+    source: the dataset folder. The .hea and .dat files can be in any folder inside it.
+    labels_file: the table with labels, default CSV/CSV/train.csv in the dataset folder. (test.csv has no labels.)
     units_per_mv: unit of the saved ECGs; 1000 gives microvolts. It only matters for models without a scaling step.
     """
     source, out_dir = Path(source), Path(out_dir)
-    table = pd.read_csv(source / "CSV" / "CSV" / "train.csv")
-    ecg_dir = source / "ECG_row_data" / "row_data"
-    records = table["ecg_row_record"].astype(str).str.removesuffix(".dat")
+    table = pd.read_csv(labels_file or source / "CSV" / "CSV" / "train.csv", dtype={"ecg_row_record": str})
+    ecg_dir = _find_ecg_dir(source)
+    records = table["ecg_row_record"].str.removesuffix(".dat")
     labels, reasons = map_labels(table, max_minutes)
     for row in tqdm(table.index[reasons == ""], desc="Checking ECG files"):
         reasons[row] = find_problem(ecg_dir / records[row])
@@ -68,6 +69,13 @@ def map_labels(table, max_minutes):
     reasons[~acute & (table[OTHER] > 0).any(axis=1)] = "no acute diagnosis, but another finding"
     reasons[acute & (table["Time_Interval"] >= max_minutes)] = "ECG too long before angiography"
     return labels, reasons
+
+
+def _find_ecg_dir(source):
+    header = next(source.rglob("*.hea"), None)
+    if header is None:
+        raise FileNotFoundError(f"No .hea files in {source.resolve()} or its subfolders")
+    return header.parent
 
 
 def read_wfdb(path):

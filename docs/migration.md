@@ -25,19 +25,16 @@ A `final_model.pth` trained with the old final script can still be used:
 `omi-ecg final configs/benchmark/ecgfounder_ordinal.yaml --weights final_model.pth`. Use the same scaling as when it was
 trained (see the next section). The program cannot see a difference, and the predictions would be wrong.
 
-## Decide first: the scaling of the final model
+## The scaling of the final model
 
-`coral_ordinal_inference_3class.py` scales each lead to 0-1 (min-max), and so does
-`configs/benchmark/ecgfounder_ordinal.yaml`. But a comment in the script says that this setting was "egentlig false"
-(really false), and the trained model `final_model_170926.pth` gives its saved predictions only when each lead is
-standardised (z-score) instead. To use that version, add to any command:
+`coral_ordinal_inference_3class.py` scales each lead to 0-1 (min-max), although a comment in the script says that this
+setting was "egentlig false" (really false). The trained model `final_model_170926.pth` gives its saved predictions only
+when each lead is standardised (z-score) instead. `configs/benchmark/ecgfounder_ordinal.yaml` therefore uses the z-score.
+Check that the text of any manuscript describes the same version. To get the min-max version, add to any command:
 
 ```bash
---set preprocessing.minmax=false --set preprocessing.zscore_leads=true
+--set preprocessing.minmax=true --set preprocessing.zscore_leads=false
 ```
-
-When you have decided, put the choice in `configs/benchmark/ecgfounder_ordinal.yaml`, and check that the text of any
-manuscript describes the same version.
 
 ## Problems found in the earlier experiments
 
@@ -65,8 +62,9 @@ Check whether any of these results are used in a manuscript or presentation.
 
 ## How the new code was checked against the old
 
-**The new code has not been run on the study data, and the study results have not been reproduced.** The first two
-checks used ECGs from the open Chongqing dataset. The others used simulated ECGs.
+The researcher trained the final model with the new code on the study data and reports that it matches the best original
+model. The other models have not been run on the study data. Of the checks below, the first two used ECGs from the open
+Chongqing dataset and the others used simulated ECGs.
 
 | Part | Result |
 | --- | --- |

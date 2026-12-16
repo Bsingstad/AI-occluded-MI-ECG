@@ -111,10 +111,17 @@ that contains `CSV/CSV/train.csv` and `ECG_row_data/row_data/`. Before importing
 checks those paths, your configured original label/fold files, the original ECG folder, and
 `models/12_lead_ECGFounder.pth`. It uses the sampling rate in the base config when it creates the imported ECG array.
 
+The script expects the original folder layout (`CSV/CSV/train.csv` and `ECG_row_data/row_data`). If the label table is
+somewhere else, import the data with `--labels` and then run `final` with `configs/ecgfounder_ordinal_chongqing.yaml`:
+
+```bash
+omi-ecg import-chongqing ../ChongqingMedicalUniversityData data/external/chongqing --labels ../trainCMUD.csv
+omi-ecg final configs/ecgfounder_ordinal_chongqing.yaml
+```
+
 Both models are scored on the same patients as before: the five validation folds (`reports/chongqing/leaderboard.csv`)
-and the test set (`reports/final/leaderboard.csv`). The Chongqing ECGs are only used for training. First choose the
-scaling of the final model (see [docs/migration.md](docs/migration.md)). Settings at the end of the command apply to
-both models, for example `--set preprocessing.minmax=false --set preprocessing.zscore_leads=true`.
+and the test set (`reports/final/leaderboard.csv`). The Chongqing ECGs are only used for training. Settings
+at the end of the command apply to both models, for example `--set seed=1`.
 
 | Class | Included label definition | ECGs used |
 | --- | --- | --- |

@@ -1,6 +1,7 @@
 """Adding a second dataset to the training data, tested with simulated files in the Chongqing format."""
 
 import json
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -76,6 +77,14 @@ def test_saved_ecgs_have_the_right_order_and_unit(source, tmp_path):
     assert ecgs.shape == (6, 5000, 12)
     raw = np.fromfile(source / "ECG_row_data" / "row_data" / "00004.dat", dtype="<i2").reshape(-1, 12)
     np.testing.assert_allclose(ecgs[3], raw, atol=0.01)  # 1000 units per mV is the unit of the files
+
+
+def test_labels_and_ecgs_in_other_folders(source, imported, tmp_path):
+    ecgs, table = tmp_path / "ecgs", tmp_path / "trainCMUD.csv"
+    shutil.copytree(source / "ECG_row_data" / "row_data", ecgs)
+    shutil.copy(source / "CSV" / "CSV" / "train.csv", table)
+    cli.main(["import-chongqing", str(ecgs), str(tmp_path / "out"), "--labels", str(table)])
+    assert (tmp_path / "out" / "labels.csv").read_text() == (imported / "labels.csv").read_text()
 
 
 def test_gain_and_baseline_are_used(tmp_path):
