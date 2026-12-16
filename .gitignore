@@ -1,19 +1,33 @@
-localDev/*
-plot_output/*
-train_temp.ipynb
-venv
-temp_train/*
-**/__pycache__/
-models/*
-wandb/*
+# Patient data and everything made from it: never in git
+data/**
+!data/**/
+models/**
+reports/**
+!reports/figures/
+!.gitkeep
+plot_ecgs/
+temp_train/
+*.csv
+*.npy
+*.pkl
+*.pth
+*.h5
+*.keras
 *.db
-*.log
-data/*
-AI-occluded-MI-ECG/
-*pth
-data/*
-reports/*
-AI-occluded-MI-ECG/*
-temp_train/*
-eval/*
-plot_ecgs/*
+*.png
+*.ipynb
+wandb/
+# Contains no patient data
+!archive/optuna_trials.csv
+
+# Keys
+.env
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/

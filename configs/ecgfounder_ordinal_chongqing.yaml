@@ -1,0 +1,6 @@
+# The final model, trained on the study data plus the Chongqing data (see scripts/chongqing_experiment.sh).
+# All other settings are the same. The number of epochs too, so the extra ECGs also give more training steps.
+extends: benchmark/ecgfounder_ordinal.yaml
+
+data:
+  extra_train: data/external/chongqing     # made by `omi-ecg import-chongqing`

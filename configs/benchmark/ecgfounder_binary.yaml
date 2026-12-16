@@ -1,0 +1,27 @@
+# Tuned for this head (values from binary_5fold.py).
+extends: ../ecgfounder.yaml
+
+head:
+  name: binary
+  gamma_positive: 0.59
+  gamma_negative: 0.63
+  alpha: 0.69
+
+preprocessing: {baseline_wander: true, notch: true, lowpass: false, minmax: false}
+
+optimizer:
+  lr: 0.008
+
+training:
+  grad_clip: null
+  stages:
+    - {epochs: 2, unfreeze: []}
+    - {epochs: 2, unfreeze: [conv2, conv3]}
+    - {epochs: 2, unfreeze: [se_fc1, se_fc2]}
+    - {epochs: 2, unfreeze: all}
+
+tuning:
+  space:
+    head.gamma_positive: {low: 0.0, high: 2.0}
+    head.gamma_negative: {low: 0.0, high: 2.0}
+    head.alpha: {low: 0.0, high: 1.0}

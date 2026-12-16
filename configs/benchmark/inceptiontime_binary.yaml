@@ -1,0 +1,12 @@
+# Partly tuned, with the earlier TensorFlow version (see inceptiontime.yaml). Tune again before comparing.
+extends: ../inceptiontime.yaml
+
+head:
+  name: binary
+  gamma_positive: 1.0
+  gamma_negative: 1.0
+
+tuning:
+  space:
+    head.gamma_positive: {low: 0.0, high: 4.0}
+    head.gamma_negative: {low: 0.0, high: 4.0}
