@@ -2,6 +2,8 @@
 # invalid (see docs/migration.md). Run `omi-ecg tune` before drawing conclusions.
 extends: ../ecgfounder.yaml
 
+preprocessing: {minmax: false, zscore_leads: true}   # as in the ordinal model
+
 head:
   name: categorical        # plain cross-entropy
 

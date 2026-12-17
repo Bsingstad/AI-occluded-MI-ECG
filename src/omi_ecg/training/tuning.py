@@ -55,6 +55,8 @@ def _suggest(trial, key, options):
 
 def _save_tuned_config(config, best_params, out_dir):
     tuned = deepcopy({key: value for key, value in config.items() if key not in ("tuning", "data", "wandb")})
+    if config["data"]["extra_train"]:  # part of the experiment, unlike the paths to the study data
+        tuned["data"] = {"extra_train": config["data"]["extra_train"]}
     for key, value in best_params.items():
         set_value(tuned, key, value)
     tuned["name"] = f"{config['name']}_tuned"
