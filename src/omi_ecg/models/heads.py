@@ -1,4 +1,4 @@
-"""Classification heads: binary, categorical and ordinal.
+"""Classification heads: binary, categorical and ordinal, and a regression head for troponin.
 
 A head bundles everything that differs between the three: the output layer, the loss, and the conversion of
 its outputs to probabilities. All heads receive the same three-class labels, and the last probability column
@@ -73,3 +73,23 @@ class OrdinalHead(nn.Module):
     def probabilities(self, logits):
         above = F.pad(torch.sigmoid(logits), (1, 0), value=1.0)  # P(class > -1) = 1
         return above - F.pad(above[:, 1:], (0, 1), value=0.0)
+
+
+class RegressionHead(nn.Module):
+    """One number per ECG, such as log troponin. Huber loss; ECGs without a target (NaN) are ignored."""
+
+    def __init__(self, n_features, huber_delta=1.0):
+        super().__init__()
+        self.linear = nn.Linear(n_features, 1)
+        self.huber_delta = huber_delta
+
+    def forward(self, features):
+        return self.linear(features)
+
+    def loss(self, outputs, targets):
+        known = torch.isfinite(targets)
+        return F.huber_loss(outputs.squeeze(1)[known], targets[known].float(), delta=self.huber_delta)
+
+    def probabilities(self, outputs):
+        """The predicted value itself, so `predict` works for this head too."""
+        return outputs

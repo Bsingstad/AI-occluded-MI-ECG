@@ -26,6 +26,9 @@ def compare_experiments(results_dir, names=None, n_bootstrap=2000, seed=0):
     AUROC is computed per fold and averaged. Confidence intervals and differences to the best model come
     from a bootstrap that draws the same patients for every model (a paired comparison), separately within
     each fold. The intervals cover the choice of validation patients, not the randomness of training.
+
+    The `vs_acute` columns do the same for OMI against acute cases without OMI, leaving out the controls. Use
+    them when the controls were selected with a test that a model also uses, such as troponin.
     """
     directories = sorted({file.parents[1] for file in Path(results_dir).glob("*/*/metrics.json")
                           if names is None or file.parents[1].name in names})
@@ -36,18 +39,27 @@ def compare_experiments(results_dir, names=None, n_bootstrap=2000, seed=0):
 
     observed, replicates = bootstrap_auroc(list(folds.values()), n_bootstrap, seed)
     best = int(np.argmax(observed))
+    acute_folds = [{fold: table[table["true_class"] > 0].reset_index(drop=True) for fold, table in tables.items()}
+                   for tables in folds.values()]
+    acute, acute_replicates = bootstrap_auroc(acute_folds, n_bootstrap, seed)
+    best_acute = int(np.nanargmax(acute)) if np.isfinite(acute).any() else 0
     rows = []
     for i, directory in enumerate(directories):
         config = yaml.safe_load(next(directory.glob("*/config.yaml")).read_text(encoding="utf-8"))
         metrics = read_fold_metrics(directory)
         ci_low, ci_high = np.nanpercentile(replicates[:, i], [2.5, 97.5])
         gap_low, gap_high = np.nanpercentile(replicates[:, i] - replicates[:, best], [2.5, 97.5])
+        acute_low, acute_high = np.nanpercentile(acute_replicates[:, i] - acute_replicates[:, best_acute],
+                                                 [2.5, 97.5])
         rows.append({
             "experiment": directory.name, "backbone": config["model"]["name"], "head": config["head"]["name"],
             "folds": len(metrics), "auroc": observed[i], "auroc_sd": metrics["omi/auroc"].std(),
             "ci_low": ci_low, "ci_high": ci_high, "difference_to_best": observed[i] - observed[best],
             "difference_ci_low": gap_low, "difference_ci_high": gap_high,
             "clearly_worse_than_best": bool(gap_high < 0),
+            "auroc_vs_acute": acute[i], "vs_acute_difference_to_best": acute[i] - acute[best_acute],
+            "vs_acute_difference_ci_low": acute_low, "vs_acute_difference_ci_high": acute_high,
+            "vs_acute_clearly_worse_than_best": bool(acute_high < 0),
             **{column: metrics[metric].mean() for metric, column in REPORTED.items() if metric in metrics}})
     return pd.DataFrame(rows).sort_values("auroc", ascending=False, ignore_index=True)
 

@@ -10,11 +10,20 @@ from omi_ecg.data.dataset import ECGDataset, make_loader
 from omi_ecg.data.ecg_files import cache_path, load_ecgs
 from omi_ecg.data.extra_training import load_extra_training, load_imported
 from omi_ecg.data.labels import OMI_CLASS, SUBGROUPS, read_labels, to_three_classes
+from omi_ecg.data.troponin import (
+    check_fusion_settings,
+    extra_troponin_inputs,
+    fusion_enabled,
+    read_classifier_rows,
+    troponin_inputs,
+    troponin_scale,
+    with_troponin,
+)
 from omi_ecg.evaluation.metrics import evaluate, predicted_omi
 from omi_ecg.features.median_beats import extract_median_beats, load_normalised_median_beats
 from omi_ecg.features.preprocessing import preprocess
 from omi_ecg.models.classifier import build_model, load_weights
-from omi_ecg.training.cross_validation import patient_groups, prediction_table, save_fold
+from omi_ecg.training.cross_validation import patient_groups, prediction_table, save_fold, troponin_subgroups
 from omi_ecg.training.tracking import log_figure, start_run
 from omi_ecg.training.trainer import extract_features, fit, get_device, predict, set_seed
 from omi_ecg.visualization.performance import plot_confusion_matrix, plot_feature_map
@@ -29,6 +38,7 @@ def train_final(config, weights=None, test_data=None):
 
     test_data: folder of an imported dataset that replaces the test set, for external validation of `weights`.
     """
+    check_fusion_settings(config)
     name = config["name"]
     if test_data:
         _check_external_test(config, weights, test_data)
@@ -40,14 +50,23 @@ def train_final(config, weights=None, test_data=None):
     test_labels, test_ecgs, test_set = _load_split(config, "test", test_data)
     test_classes, n_leads = test_set.classes, test_set.ecgs.shape[2]
     test_loader = make_loader(test_set, batch_size=training["batch_size"], num_workers=training["num_workers"])
-    model = build_model(config["model"], config["head"], n_leads).to(get_device())
+    model = build_model(config["model"], config["head"], n_leads, config["troponin"]).to(get_device())
 
     with start_run(config, name, "final") as run:
         if weights:
             load_weights(model, weights)
         else:
-            _, dev_ecgs, dev_set = _load_split(config, "dev")
-            datasets = filter(None, [dev_set, load_extra_training(config, dev_ecgs)])
+            dev_labels, dev_ecgs, dev_set = _load_split(config, "dev")
+            extra = load_extra_training(config, dev_ecgs)
+            settings = config["troponin"]
+            if fusion_enabled(config) and settings["predictions"]:  # leave out the troponin model's ECGs
+                rows = read_classifier_rows(settings["predictions"], "all", np.arange(len(dev_labels)))
+                dev_set = with_troponin(dev_set, dev_set.troponin, rows)
+                if extra is not None:
+                    scale = troponin_scale(dev_labels, settings["column"])
+                    extra = with_troponin(extra, extra_troponin_inputs(settings, config["data"]["extra_train"],
+                                                                       scale, "all"))
+            datasets = filter(None, [dev_set, extra])
             train_loader = make_loader(*datasets, batch_size=training["batch_size"], shuffle=True, seed=config["seed"],
                                        num_workers=training["num_workers"])
             fit(model, train_loader, config["optimizer"], training,
@@ -63,6 +82,8 @@ def train_final(config, weights=None, test_data=None):
         probabilities = predict(model, test_loader)
         diagnosis = test_labels.get(config["data"]["diagnosis_column"])
         metrics = evaluate(test_classes, probabilities, diagnosis)
+        if test_set.troponin is not None:
+            metrics.update(troponin_subgroups(test_classes, probabilities, test_set.troponin[:, 2] > 0))
         run.log({f"test/{key}": value for key, value in metrics.items()})
         log_figure(run, "test/confusion_matrix", plot_confusion_matrix(test_classes, probabilities))
         for key, value in metrics.items():
@@ -86,6 +107,8 @@ def train_final(config, weights=None, test_data=None):
 def _check_external_test(config, weights, test_data):
     if weights is None:
         raise ValueError("Give the trained weights of the model that you want to test on this dataset")
+    if fusion_enabled(config):
+        raise ValueError("An imported dataset has no troponin values, so a fusion model cannot be tested on it")
     extra_train = config["data"]["extra_train"]
     if extra_train and Path(extra_train).resolve() == Path(test_data).resolve():
         raise ValueError(f"{test_data} is in the training data of this model, so it cannot be used to test it")
@@ -100,7 +123,13 @@ def _load_split(config, split, folder=None):
     else:
         labels = read_labels(data[f"{split}_labels"])
         raw_ecgs = load_ecgs(data, split, labels)
-    dataset = ECGDataset(preprocess(raw_ecgs, data["fs"], **options), to_three_classes(labels["label"]), zscore)
+    troponin = None
+    if fusion_enabled(config):
+        settings = config["troponin"]
+        scale = troponin_scale(read_labels(data["dev_labels"]), settings["column"])
+        troponin = troponin_inputs(settings, labels, split, scale)
+    dataset = ECGDataset(preprocess(raw_ecgs, data["fs"], **options), to_three_classes(labels["label"]), zscore,
+                         troponin=troponin)
     return labels, raw_ecgs, dataset
 
 

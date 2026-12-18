@@ -7,11 +7,13 @@ from omi_ecg.models.heads import OrdinalHead
 from omi_ecg.models.losses import binary_focal_loss, categorical_focal_loss, coral_focal_loss
 from omi_ecg.training.optimizers import orthogonalise
 
+CLASSIFICATION_HEADS = [name for name in HEADS if name != "regression"]
+
 SMALL = {"ecgfounder": {"base_filters": 16, "filters": [16, 32], "blocks": [1, 2], "kernel_size": 8},
          "inceptiontime": {"depth": 4, "n_filters": 4, "bottleneck_size": 4, "kernel_size": 9}}
 
 
-@pytest.mark.parametrize("head", HEADS)
+@pytest.mark.parametrize("head", CLASSIFICATION_HEADS)
 @pytest.mark.parametrize("backbone", BACKBONES)
 @pytest.mark.parametrize("n_leads", [1, 12])
 def test_probabilities_are_valid_for_every_combination(backbone, head, n_leads):
@@ -23,7 +25,7 @@ def test_probabilities_are_valid_for_every_combination(backbone, head, n_leads):
     assert torch.isfinite(model.head.loss(logits, torch.tensor([0, 1, 2])))
 
 
-@pytest.mark.parametrize("head", HEADS)
+@pytest.mark.parametrize("head", CLASSIFICATION_HEADS)
 def test_loss_is_lowest_for_the_right_class(head):
     """Guards against the earlier categorical scripts, where every label became class 0."""
     layer = HEADS[head](4)

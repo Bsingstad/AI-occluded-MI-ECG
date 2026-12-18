@@ -98,15 +98,16 @@ def test_extra_ecgs_are_used_for_training_only(imported, small_config):
     config["data"]["extra_train"] = str(imported)
     with_extra = DevelopmentData(config)
     train, val = with_extra.folds["Fold_1"]
+    assert len(train)
 
     def count(loader):
         return np.bincount(np.concatenate([classes.numpy() for _, classes in loader]), minlength=3)
 
-    added = count(with_extra.training_loader(train, config["training"], 0)) - count(
-        without.training_loader(train, config["training"], 0))
+    added = count(with_extra.training_loader("Fold_1", config["training"], 0)) - count(
+        without.training_loader("Fold_1", config["training"], 0))
     assert added.tolist() == [2, 2, 2]
     for data in (without, with_extra):
-        assert len(data.validation_loader(val, config["training"]).dataset) == len(val)
+        assert len(data.validation_loader("Fold_1", config["training"]).dataset) == len(val)
     np.testing.assert_array_equal(without.classes, with_extra.classes)
 
 

@@ -45,5 +45,6 @@ def publish_leaderboard(config, results_dir, names=None):
         run.summary["best_experiment"] = leaderboard["experiment"][0]
         run.summary["best_omi_auroc"] = leaderboard["auroc"][0]
     print(leaderboard[["experiment", "auroc", "auroc_sd", "ci_low", "ci_high", "difference_to_best",
-                       "clearly_worse_than_best"]].round(4).to_string(index=False))
+                       "clearly_worse_than_best", "auroc_vs_acute",
+                       "vs_acute_clearly_worse_than_best"]].round(4).to_string(index=False))
     return leaderboard

@@ -1,0 +1,11 @@
+# The final model with troponin added to its output (late fusion). Where troponin was not measured, it uses the
+# prediction of the ECG-only model in configs/ecgfounder_troponin.yaml, so run `omi-ecg troponin` first.
+#
+# If troponin was used to define a class (such as troponin-negative controls), the model partly learns that
+# definition. Then compare with ecgfounder_ordinal by `auroc_vs_acute` in the leaderboard.
+extends: benchmark/ecgfounder_ordinal.yaml
+
+troponin:
+  column: troponin_1h                                # measured troponin (ng/L): rename to your column
+  predictions: reports/troponin/ecgfounder_troponin  # made by `omi-ecg troponin configs/ecgfounder_troponin.yaml`
+  dropout: 0.0                                       # share of measured values replaced by the prediction in training

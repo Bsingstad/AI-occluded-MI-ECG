@@ -1,0 +1,14 @@
+# ECG-only model that predicts log troponin. Run it with `omi-ecg troponin` before a fusion model: the fusion
+# model uses its predictions for the ECGs without a measured troponin. Use the same data settings as for the fusion
+# model. In every fold, troponin.share of the patients with troponin train this model and not the fusion model.
+extends: ecgfounder.yaml
+
+preprocessing: {minmax: false, zscore_leads: true}   # as in the final model
+
+head:
+  name: regression         # Huber loss on log(1 + ng/L); ECGs without a value are left out of training
+  huber_delta: 1.0
+
+troponin:
+  target: troponin_1h      # the column that the fusion model uses: rename to the column in your label files
+  share: 0.5

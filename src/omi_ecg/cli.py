@@ -11,6 +11,7 @@ from omi_ecg.data.ecg_files import load_ecgs, scan_ecg_files
 from omi_ecg.data.labels import read_labels
 from omi_ecg.training.benchmark import publish_leaderboard, run_benchmark
 from omi_ecg.training.final import train_final
+from omi_ecg.training.troponin import train_troponin_model
 from omi_ecg.training.tuning import tune
 from omi_ecg.visualization.ecg import plot_misclassified
 
@@ -39,6 +40,10 @@ def _tune(args):
 
 def _final(args):
     train_final(load_config(args.config, args.set), args.weights, args.test_data)
+
+
+def _troponin(args):
+    train_troponin_model(load_config(args.config, args.set))
 
 
 def _prepare(args):
@@ -95,6 +100,9 @@ def _parser():
     final.add_argument("--weights", help="evaluate these trained weights instead of training")
     final.add_argument("--test-data", metavar="FOLDER",
                        help="test on this imported dataset instead of the test set (needs --weights)")
+
+    add("troponin", _troponin, "Train the ECG-only troponin model that a fusion model needs (5 folds + all data).",
+        "required")
 
     add("prepare", _prepare, "Build the ECG caches from the raw CSV files.", BASE_CONFIG)
 

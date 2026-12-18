@@ -149,6 +149,48 @@ omi-ecg final configs/benchmark/ecgfounder_ordinal.yaml --weights model.pth --te
 To add another dataset, make a folder with `labels.csv` and `ecgs_500hz.npy` (format in
 `src/omi_ecg/data/extra_training.py`) and set `data.extra_train` to it.
 
+## Add troponin (late fusion)
+
+`configs/ecgfounder_ordinal_troponin.yaml` is the final model with troponin added to its output. Where troponin was
+not measured, it uses the troponin that a second, ECG-only ECGFounder predicts. Set the name of your troponin column
+in both config files (`troponin_1h` in the files), then:
+
+```bash
+omi-ecg troponin configs/ecgfounder_troponin.yaml                 # the ECG-only troponin model, 5 folds + all data
+omi-ecg benchmark configs/benchmark/ecgfounder_ordinal.yaml configs/ecgfounder_ordinal_troponin.yaml
+omi-ecg final configs/ecgfounder_ordinal_troponin.yaml
+```
+
+`omi-ecg troponin` splits the training patients of every fold in two. A share of the patients with a measured
+troponin (`troponin.share`, default 0.5) trains that fold's troponin model. All other training ECGs, including the
+extra training ECGs if `data.extra_train` is set, train the fusion model. So every troponin prediction that the
+fusion model sees, in training, validation and testing, comes from a model that did not train on that patient. The
+final model is split the same way over all development ECGs. Use the same data settings (labels, folds,
+`group_column`, `extra_train`) for both commands; the program stops if the split does not match the folds.
+
+The fusion model sees the measured value when there is one, otherwise the prediction, together with a flag that says
+which. `troponin.dropout` replaces a share of the measured values with the prediction during training, so the model
+also learns to use predictions for ECGs like those with a measured value. Try a few values, such as 0, 0.2 and 0.5,
+and compare them in the benchmark.
+
+Keep in mind when you read the results:
+
+* **If a class was defined with troponin**, such as troponin-negative controls, the model partly learns that
+  definition, and `auroc` favours it. Then compare the models with `auroc_vs_acute` (OMI against acute cases without
+  OMI) in the leaderboard. `vs_acute_clearly_worse_than_best` is its paired comparison.
+* **Whether troponin was measured can itself tell the class.** The program prints how well troponin alone, and the
+  flag alone, separate the classes. `troponin_measured/omi_auroc` and `troponin_predicted/omi_auroc` in each fold's
+  `metrics.json` give the results for the two groups of ECGs. They exist only for the fusion model; for the model
+  without troponin, compute them from its `predictions.csv` (`row` is the row in the label file).
+* **The fusion model trains on fewer ECGs** than the model without troponin, because the troponin model's patients
+  are left out. This works against the fusion model, so a gain is not caused by more training data.
+* Extra training ECGs, such as the Chongqing data, have no measured troponin, so they always use the prediction. If
+  they make up most of the ECGs without troponin, the flag also tells the hospital.
+* **Troponin measured after the ECG** is not available when the ECG is read. Describe in the paper at what moment
+  the model is meant to be used.
+* Where troponin is missing, the model uses only the ECG, through two networks. Part of any gain there can come from
+  combining two models rather than from troponin.
+
 ## Other commands
 
 ```bash
@@ -194,5 +236,10 @@ data agreement does not allow this. Weights are only uploaded if you set `wandb.
 In December 2026 the repository was restructured with Claude Code (Anthropic, model Claude Opus 5.5). Based on the
 original research scripts, the AI tool wrote most of the code now in `src/omi_ecg`, the config files, the tests and this
 documentation. It also translated InceptionTime from Keras to PyTorch, designed the benchmark and the statistical
-comparison, and wrote the import of the Chongqing data, including the rules for its labels and exclusions. It compared
-the new code with the old; the results are in [docs/migration.md](docs/migration.md). The researchers are responsible for the code and its use.
+comparison, and wrote the import of the Chongqing data, including the rules for its labels and exclusions. For the
+troponin fusion, the researcher chose to use predicted troponin where it is missing, the peak within 1 hour of the ECG,
+fusion trained end to end, and splitting the training patients of each fold between the troponin model and the
+classifier. The AI tool designed and wrote the rest: how troponin is added to the output of the head, the
+measured/predicted flag, the ECG-only troponin model (log scale, Huber loss), `troponin.dropout`, the metrics
+`auroc_vs_acute` and `troponin_*/omi_auroc`, and the advice on reading them. It compared the new code with the old; the
+results are in [docs/migration.md](docs/migration.md). The researchers are responsible for the code and its use.

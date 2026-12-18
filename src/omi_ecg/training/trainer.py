@@ -49,10 +49,10 @@ def fit(model, loader, optimizer_config, training_config, on_epoch_end=None):
             epoch += 1
             model.train()
             total_loss = 0.0
-            for ecgs, classes in tqdm(loader, desc=f"Epoch {epoch}", leave=False):
+            for inputs, targets in tqdm(loader, desc=f"Epoch {epoch}", leave=False):
                 factor = stage_factor * _schedule(training_config["lr_schedule"], step / n_steps)
                 optimizer.set_lr_factor(factor)
-                loss = model.head.loss(model(ecgs.to(device)), classes.to(device))
+                loss = model.head.loss(_forward(model, inputs, device), targets.to(device))
                 optimizer.zero_grad()
                 loss.backward()
                 if training_config["grad_clip"]:
@@ -65,6 +65,17 @@ def fit(model, loader, optimizer_config, training_config, on_epoch_end=None):
                 raise TrainingDiverged(f"Loss is {mean_loss} in epoch {epoch}. Try a lower optimizer.lr.")
             if on_epoch_end:
                 on_epoch_end(epoch, {"train/loss": mean_loss, "train/lr_factor": factor})
+
+
+def _forward(model, inputs, device):
+    """`inputs` is a batch of ECGs, or a pair (ECGs, troponin values) for a fusion model."""
+    if isinstance(inputs, list | tuple):
+        return model(*(tensor.to(device) for tensor in inputs))
+    return model(inputs.to(device))
+
+
+def _ecgs_only(inputs):
+    return inputs[0] if isinstance(inputs, list | tuple) else inputs
 
 
 def _unfreeze(backbone, words):
@@ -86,7 +97,7 @@ def predict(model, loader):
     """Class probabilities for every ECG, in the order of the loader."""
     device = next(model.parameters()).device
     model.eval()
-    return torch.cat([model.head.probabilities(model(ecgs.to(device))).cpu() for ecgs, _ in loader]).numpy()
+    return torch.cat([model.head.probabilities(_forward(model, inputs, device)).cpu() for inputs, _ in loader]).numpy()
 
 
 @torch.no_grad()
@@ -94,4 +105,4 @@ def extract_features(model, loader):
     """Backbone features for every ECG, in the order of the loader."""
     device = next(model.parameters()).device
     model.eval()
-    return torch.cat([model.backbone(ecgs.to(device)).cpu() for ecgs, _ in loader]).numpy()
+    return torch.cat([model.backbone(_ecgs_only(inputs).to(device)).cpu() for inputs, _ in loader]).numpy()

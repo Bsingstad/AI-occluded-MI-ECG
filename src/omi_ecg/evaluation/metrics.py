@@ -31,6 +31,8 @@ def evaluate(classes, probabilities, diagnosis=None):
     score = probabilities[:, -1]
     metrics = {"omi/auroc": auroc(omi, score), "omi/auprc": auprc(omi, score),
                "omi/brier": float(np.mean((score - omi) ** 2)), **_at_decision(omi, predicted_omi(probabilities))}
+    acute = classes > 0  # leaves out the controls, which may have been defined by a test such as troponin
+    metrics["omi/auroc_vs_acute"] = auroc(omi[acute], score[acute])
 
     if diagnosis is not None:
         controls = diagnosis_mask(diagnosis, [CONTROL_DIAGNOSIS])

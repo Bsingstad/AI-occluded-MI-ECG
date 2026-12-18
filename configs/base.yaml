@@ -36,6 +36,14 @@ training:
   lr_schedule: constant   # within a stage: constant or cosine
   grad_clip: 1.0          # maximum gradient norm, null = off
 
+troponin:                 # late fusion with troponin (see configs/ecgfounder_ordinal_troponin.yaml)
+  column: null            # column with measured troponin in ng/L, empty when not measured; null = no fusion
+  predictions: null       # folder made by `omi-ecg troponin`: its prediction is used where troponin is missing
+  dropout: 0.0            # training only: share of measured values that are replaced by the prediction
+  target: null            # for `omi-ecg troponin`: the column that the ECG-only model learns to predict
+  share: 0.5              # for `omi-ecg troponin`: share of the patients with troponin whose ECGs train the
+                          # troponin model instead of the classifier
+
 analysis:                 # after `omi-ecg final`: UMAP and OMI subtypes
   enabled: true
   beats: normalised       # normalised (no heart-rate effect) or timed (adds waveform features)
