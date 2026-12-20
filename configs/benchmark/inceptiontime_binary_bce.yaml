@@ -1,0 +1,9 @@
+# Binary head with plain binary cross-entropy: no focal weighting and no class weight (alpha).
+# The other settings are those of inceptiontime_binary.yaml. NOT TUNED: run `omi-ecg tune` before comparing.
+# The tuning space has no loss settings, so the loss stays plain.
+extends: ../inceptiontime.yaml
+
+head:
+  name: binary
+  gamma_positive: 0.0
+  gamma_negative: 0.0

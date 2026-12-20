@@ -10,7 +10,7 @@ This is research code. It is not a medical device and must not be used for patie
 
 ```
 configs/            experiments; base.yaml explains every setting
-  benchmark/        the six combinations of backbone and head
+  benchmark/        the six combinations of backbone and head, plus binary and categorical with a plain loss
   tuned/            written by `omi-ecg tune`
 data/               label files, folds and ECGs (never in git)
 models/             pre-trained and trained weights (never in git)
@@ -68,11 +68,15 @@ the training and the validation part of a fold. The confidence intervals also ta
 **1. Tune every combination with the same number of trials.** Only the two ECGFounder models with a binary or ordinal
 head have settings that were tuned for that head. Without this step the benchmark favours those two.
 
+The binary and categorical heads use a focal loss, and tuning searches its settings. Four extra configs keep the plain
+loss, so you can see whether the focal loss helps: `*_binary_bce.yaml` (binary cross-entropy) and
+`*_categorical_ce.yaml` (cross-entropy), for both backbones. Their tuning space has no loss settings.
+
 ```bash
 for config in configs/benchmark/*.yaml; do omi-ecg tune $config; done
 ```
 
-**2. Cross-validate all six.** A stopped run continues where it was.
+**2. Cross-validate all ten.** A stopped run continues where it was.
 
 ```bash
 omi-ecg benchmark configs/tuned          # or configs/benchmark for the settings in the repository
