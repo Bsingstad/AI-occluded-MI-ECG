@@ -14,6 +14,7 @@ from omi_ecg.evaluation.metrics import evaluate, predicted_omi
 from omi_ecg.features.median_beats import extract_median_beats, load_normalised_median_beats
 from omi_ecg.features.preprocessing import preprocess
 from omi_ecg.models.classifier import build_model, load_weights
+from omi_ecg.models.heads import use_balanced_class_weights
 from omi_ecg.training.cross_validation import patient_groups, prediction_table, save_fold
 from omi_ecg.training.tracking import log_figure, start_run
 from omi_ecg.training.trainer import extract_features, fit, get_device, predict, set_seed
@@ -47,7 +48,11 @@ def train_final(config, weights=None, test_data=None):
             load_weights(model, weights)
         else:
             _, dev_ecgs, dev_set = _load_split(config, "dev")
-            datasets = filter(None, [dev_set, load_extra_training(config, dev_ecgs)])
+            datasets = list(filter(None, [dev_set, load_extra_training(config, dev_ecgs)]))
+            classes = np.concatenate([dataset.classes[dataset.rows] for dataset in datasets])
+            class_weights = use_balanced_class_weights(model.head, classes)
+            if class_weights:
+                print(f"Class weights {[round(weight, 3) for weight in class_weights]}")
             train_loader = make_loader(*datasets, batch_size=training["batch_size"], shuffle=True, seed=config["seed"],
                                        num_workers=training["num_workers"])
             fit(model, train_loader, config["optimizer"], training,

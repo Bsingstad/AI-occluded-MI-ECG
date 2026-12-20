@@ -1,0 +1,9 @@
+# Categorical head with weighted cross-entropy. Each of the three classes is weighted in inverse proportion to its
+# prevalence in the training ECGs: N / (3 * N_class). These are the training part of each fold, or all
+# development ECGs in `omi-ecg final`, plus any extra training ECGs. Otherwise as inceptiontime_categorical_ce.yaml.
+# NOT TUNED: run `omi-ecg tune` before comparing. The tuning space has no loss settings.
+# P(OMI) is raised on purpose, so compare sensitivity, specificity and Brier only with care (see README).
+extends: inceptiontime_categorical_ce.yaml
+
+head:
+  class_weights: balanced

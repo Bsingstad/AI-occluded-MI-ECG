@@ -25,7 +25,8 @@ preprocessing:            # applied to each ECG on its own, in this order
   leads: null             # null = all 12; [1] = lead II only
 
 model: {}                 # name: ecgfounder or inceptiontime, plus its arguments
-head: {}                  # name: binary, categorical or ordinal, plus its loss options
+head: {}                  # name: binary, categorical or ordinal, plus its loss options. For binary and categorical,
+                          # class_weights: balanced weights class c by N / (K * N_c) of the training ECGs (README)
 optimizer: {}             # arguments of AdamMuon: lr, vector_lr, momentum, betas, rescale
 
 training:

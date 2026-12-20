@@ -3,7 +3,7 @@ import torch
 import torch.nn.functional as F
 
 from omi_ecg.models.classifier import BACKBONES, HEADS, build_model, load_weights
-from omi_ecg.models.heads import OrdinalHead
+from omi_ecg.models.heads import BinaryHead, CategoricalHead, OrdinalHead, use_balanced_class_weights
 from omi_ecg.models.losses import binary_focal_loss, categorical_focal_loss, coral_focal_loss
 from omi_ecg.training.optimizers import orthogonalise
 
@@ -45,6 +45,37 @@ def test_default_losses_are_the_standard_losses():
     levels = (classes.unsqueeze(1) > torch.arange(2)).float()
     per_threshold = F.binary_cross_entropy_with_logits(logits[:, :2], levels, reduction="none")
     torch.testing.assert_close(coral_focal_loss(logits[:, :2], levels), per_threshold.sum(dim=1).mean())
+
+
+def test_class_weights_give_the_standard_weighted_losses():
+    torch.manual_seed(0)
+    classes, logits = torch.randint(0, 3, (50,)), torch.randn(50, 3)
+    weights = [0.5, 2.0, 4.0]
+    torch.testing.assert_close(categorical_focal_loss(logits, classes, class_weights=weights),
+                               F.cross_entropy(logits, classes, weight=torch.tensor(weights)))
+    omi = (classes == 2).float()
+    per_ecg = torch.tensor(weights[:2])[omi.long()]
+    expected = F.binary_cross_entropy_with_logits(logits[:, 0], omi, weight=per_ecg, reduction="sum") / per_ecg.sum()
+    torch.testing.assert_close(binary_focal_loss(logits[:, 0], omi, class_weights=weights[:2]), expected)
+    with pytest.raises(ValueError, match="not both"):
+        binary_focal_loss(logits[:, 0], omi, alpha=0.7, class_weights=weights[:2])
+
+
+def test_balanced_class_weights_are_inverse_to_the_prevalence():
+    classes = [0] * 60 + [1] * 30 + [2] * 10
+    categorical = CategoricalHead(4, class_weights="balanced")
+    assert use_balanced_class_weights(categorical, classes) == pytest.approx([100 / 180, 100 / 90, 100 / 30])
+    binary = BinaryHead(4, class_weights="balanced")  # not OMI: 90, OMI: 10
+    assert use_balanced_class_weights(binary, classes) == pytest.approx([100 / 180, 100 / 20])
+    assert torch.isfinite(binary.loss(torch.randn(3, 1), torch.tensor([0, 1, 2])))
+    assert use_balanced_class_weights(CategoricalHead(4), classes) is None
+    unresolved = CategoricalHead(4, class_weights="balanced")
+    with pytest.raises(ValueError, match="training classes"):
+        unresolved.loss(torch.randn(3, 3), torch.tensor([0, 1, 2]))
+    with pytest.raises(ValueError, match="Cannot balance"):
+        use_balanced_class_weights(CategoricalHead(4, class_weights="balanced"), [0, 1, 1])
+    with pytest.raises(ValueError, match="only for the binary and categorical"):
+        use_balanced_class_weights(OrdinalHead(4, class_weights="balanced"), classes)
 
 
 def test_focal_loss_gradient_is_finite_for_confident_predictions():

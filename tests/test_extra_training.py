@@ -105,6 +105,9 @@ def test_extra_ecgs_are_used_for_training_only(imported, small_config):
     added = count(with_extra.training_loader(train, config["training"], 0)) - count(
         without.training_loader(train, config["training"], 0))
     assert added.tolist() == [2, 2, 2]
+    for data in (without, with_extra):  # class weights are computed from exactly the ECGs that train the model
+        loader = data.training_loader(train, config["training"], 0)
+        assert np.bincount(data.training_classes(train), minlength=3).tolist() == count(loader).tolist()
     for data in (without, with_extra):
         assert len(data.validation_loader(val, config["training"]).dataset) == len(val)
     np.testing.assert_array_equal(without.classes, with_extra.classes)

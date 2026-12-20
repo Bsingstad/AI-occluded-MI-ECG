@@ -20,6 +20,7 @@ from omi_ecg.evaluation.comparison import read_fold_metrics
 from omi_ecg.evaluation.metrics import evaluate, predicted_omi
 from omi_ecg.features.preprocessing import preprocess
 from omi_ecg.models.classifier import build_model
+from omi_ecg.models.heads import use_balanced_class_weights
 from omi_ecg.training.tracking import log_figure, start_run
 from omi_ecg.training.trainer import fit, get_device, predict, set_seed
 from omi_ecg.visualization.performance import plot_confusion_matrix
@@ -46,6 +47,11 @@ class DevelopmentData:
         return make_loader(*filter(None, datasets), batch_size=training["batch_size"], shuffle=True, seed=seed,
                            num_workers=training["num_workers"])
 
+    def training_classes(self, rows):
+        """The classes of the ECGs in training_loader(rows)."""
+        extra = [] if self.extra is None else [self.extra.classes]
+        return np.concatenate([self.classes[rows], *extra])
+
     def validation_loader(self, rows, training):
         return make_loader(ECGDataset(self.ecgs, self.classes, self.zscore, rows), batch_size=training["batch_size"],
                            num_workers=training["num_workers"])
@@ -56,6 +62,9 @@ def train_fold(config, data, fold, run=None):
     train_rows, val_rows = data.folds[fold]
     set_seed(config["seed"])
     model = build_model(config["model"], config["head"], n_leads=data.ecgs.shape[2]).to(get_device())
+    class_weights = use_balanced_class_weights(model.head, data.training_classes(train_rows))
+    if class_weights:
+        print(f"{fold}: class weights {[round(weight, 3) for weight in class_weights]}")
     val_loader = data.validation_loader(val_rows, config["training"])
     diagnosis = None if data.diagnosis is None else data.diagnosis.iloc[val_rows]
     latest = {}
