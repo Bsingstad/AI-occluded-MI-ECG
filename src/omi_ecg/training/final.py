@@ -60,7 +60,8 @@ def train_final(config, weights=None, test_data=None):
             extra = load_extra_training(config, dev_ecgs)
             settings = config["troponin"]
             if fusion_enabled(config) and settings["predictions"]:  # leave out the troponin model's ECGs
-                rows = read_classifier_rows(settings["predictions"], "all", np.arange(len(dev_labels)))
+                groups = patient_groups(dev_labels, config["data"]["group_column"])
+                rows = read_classifier_rows(settings["predictions"], "all", np.arange(len(dev_labels)), groups)
                 dev_set = with_troponin(dev_set, dev_set.troponin, rows)
                 if extra is not None:
                     scale = troponin_scale(dev_labels, settings["column"])

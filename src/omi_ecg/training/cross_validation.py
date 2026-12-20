@@ -52,6 +52,7 @@ class DevelopmentData:
         self.extra = load_extra_training(config, raw_ecgs)
         # Per fold: troponin inputs with the predictions of that fold's troponin model, and the training rows that
         # this model did not see. Without fusion, all training rows of the fold are used.
+        self.groups = patient_groups(self.labels, data["group_column"])
         self.troponin, self.extra_troponin, self.classifier_rows = {}, {}, {}
         if fusion_enabled(config):
             settings = config["troponin"]
@@ -59,12 +60,12 @@ class DevelopmentData:
             for fold, (train_rows, _) in self.folds.items():
                 self.troponin[fold] = troponin_inputs(settings, self.labels, "dev", scale, fold)
                 if settings["predictions"]:
-                    self.classifier_rows[fold] = read_classifier_rows(settings["predictions"], fold, train_rows)
+                    self.classifier_rows[fold] = read_classifier_rows(settings["predictions"], fold, train_rows,
+                                                                      self.groups)
                 if self.extra is not None:
                     self.extra_troponin[fold] = extra_troponin_inputs(settings, data["extra_train"], scale, fold)
             describe_troponin(self.classes, next(iter(self.troponin.values())))
         self.diagnosis = self.labels.get(data["diagnosis_column"])
-        self.groups = patient_groups(self.labels, data["group_column"])
 
     def training_loader(self, fold, training, seed):
         """The training ECGs of the fold together with all extra ECGs, in random order.
@@ -175,7 +176,8 @@ def prediction_table(rows, groups, classes, probabilities):
 
 def _relevant_settings(config):
     settings = {key: value for key, value in config.items() if key not in ("wandb", "tuning")}
-    if not any((settings.get("troponin") or {}).values()):
+    troponin = settings.get("troponin") or {}
+    if not (troponin.get("column") or troponin.get("target")):
         settings.pop("troponin", None)  # added later: results from before stay valid when it is not used
     return settings
 

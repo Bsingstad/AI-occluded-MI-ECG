@@ -52,7 +52,8 @@ def split_training_rows(rows, measured, groups, share, seed):
     """Split training rows into rows for the troponin model and rows for the classifier.
 
     A share of the patients with a measured troponin is drawn at random. Their measured ECGs train the troponin
-    model, and none of their ECGs train the classifier. All other rows train the classifier.
+    model, and none of their ECGs train the classifier. All other rows train the classifier. `groups` gives the
+    patient of every row; without a patient column every ECG counts as its own patient.
     Returns (troponin_rows, classifier_rows).
     """
     if not 0 < share < 1:
@@ -60,6 +61,9 @@ def split_training_rows(rows, measured, groups, share, seed):
     rows = np.asarray(rows)
     candidates = np.unique(groups[rows[measured[rows]]])
     chosen = np.random.default_rng(seed).choice(candidates, size=round(share * len(candidates)), replace=False)
+    if not len(chosen):
+        raise ValueError(f"troponin.share={share} leaves no patient for the troponin model ({len(candidates)} "
+                         "training patients have a measured troponin)")
     in_troponin_group = np.isin(groups[rows], chosen)
     return rows[in_troponin_group & measured[rows]], rows[~in_troponin_group]
 
@@ -71,8 +75,8 @@ def save_split(folder, split):
     (Path(folder) / SPLIT_FILE).write_text(json.dumps(content))
 
 
-def read_classifier_rows(folder, model, train_rows):
-    """The rows that the classifier may train on: those that the troponin model `model` did not see."""
+def read_classifier_rows(folder, model, train_rows, groups):
+    """The rows that the classifier may train on: the patients that the troponin model `model` did not see."""
     path = Path(folder) / SPLIT_FILE
     if not path.is_file():
         raise FileNotFoundError(f"{path} not found. Run `omi-ecg troponin` again")
@@ -80,9 +84,10 @@ def read_classifier_rows(folder, model, train_rows):
     if split is None:
         raise ValueError(f"{path} has no split for '{model}'. Run `omi-ecg troponin` again")
     troponin, classifier = np.asarray(split["troponin"], dtype=int), np.asarray(split["classifier"], dtype=int)
-    if np.intersect1d(troponin, classifier).size or not set(classifier) | set(troponin) <= set(train_rows):
-        raise ValueError(f"{path} does not match the folds of this config. Use the same data settings for "
-                         "`omi-ecg troponin` and the fusion model")
+    if (np.intersect1d(groups[troponin], groups[classifier]).size
+            or not set(classifier) | set(troponin) <= set(train_rows)):
+        raise ValueError(f"{path} does not match the folds or patients of this config. Use the same data settings "
+                         "(labels, folds, group_column) for `omi-ecg troponin` and the fusion model")
     return classifier
 
 

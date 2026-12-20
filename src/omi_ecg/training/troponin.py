@@ -44,7 +44,11 @@ def train_troponin_model(config, results_dir=RESULTS_DIR):
         raise ValueError("Use a config with head.name: regression and troponin.target "
                          "(see configs/ecgfounder_troponin.yaml)")
     out_dir = Path(results_dir) / config["name"]
-    config = with_input_fingerprint(config, config["data"]["dev_labels"])  # new troponin values: train again
+    # New troponin values or new folds: train again
+    config = with_input_fingerprint(config, config["data"]["dev_labels"], config["data"]["folds"])
+    if not config["data"]["group_column"]:
+        print("WARNING: data.group_column is not set, so the split is per ECG. ECGs of the same patient can then "
+              "train both the troponin model and the classifier.")
     data = DevelopmentData(config)
     target = log_troponin(_column(data.labels, column)).astype(np.float32)
     measured = np.isfinite(target)
@@ -93,6 +97,8 @@ def train_troponin_model(config, results_dir=RESULTS_DIR):
     _save(out_dir / PREDICTION_FILES["dev"], predictions)
     if extra_predictions is not None:
         _save(out_dir / PREDICTION_FILES["extra"], extra_predictions)
+    else:
+        (out_dir / PREDICTION_FILES["extra"]).unlink(missing_ok=True)  # from an earlier run with extra data
     save_split(out_dir, split)
     test_labels, _, test_set = _load_split(config, "test")
     test_values = _predict(model, test_set, config)
