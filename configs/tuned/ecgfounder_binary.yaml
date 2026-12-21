@@ -1,0 +1,44 @@
+# Written by `omi-ecg tune`
+extends: ../base.yaml
+name: ecgfounder_binary_tuned
+seed: 42
+preprocessing:
+  baseline_wander: true
+  notch: true
+  lowpass: true
+  minmax: false
+  zscore_leads: true
+  zscore: true
+  leads: null
+model:
+  name: ecgfounder
+  pretrained: models/12_lead_ECGFounder.pth
+head:
+  name: binary
+  gamma_positive: 0.01662573020696681
+  gamma_negative: 0.07578357102134292
+  alpha: 0.31843478331646496
+optimizer:
+  lr: 0.015322165712278993
+training:
+  batch_size: 32
+  num_workers: 0
+  stages:
+  - epochs: 4
+    unfreeze: []
+  - epochs: 1
+    unfreeze:
+    - conv2
+    - conv3
+  - epochs: 2
+    unfreeze:
+    - se_fc1
+    - se_fc2
+  - epochs: 2
+    unfreeze: all
+  stage_lr_decay: 0.1
+  lr_schedule: constant
+  grad_clip: null
+analysis:
+  enabled: true
+  beats: normalised

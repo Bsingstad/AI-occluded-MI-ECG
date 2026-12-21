@@ -1,0 +1,40 @@
+# Written by `omi-ecg tune`
+extends: ../base.yaml
+name: inceptiontime_categorical_tuned
+seed: 42
+preprocessing:
+  baseline_wander: false
+  notch: true
+  lowpass: false
+  minmax: false
+  zscore_leads: false
+  zscore: false
+  leads: null
+model:
+  name: inceptiontime
+  depth: 5
+  n_filters: 64
+  bottleneck_size: 16
+  kernel_size: 41
+head:
+  name: categorical
+  gamma: 1.0298430182658562
+optimizer:
+  lr: 0.000451645944500942
+  vector_lr: 0.0003
+  betas:
+  - 0.95
+  - 0.95
+  rescale: true
+training:
+  batch_size: 32
+  num_workers: 0
+  stages:
+  - epochs: 5
+    unfreeze: all
+  stage_lr_decay: 0.1
+  lr_schedule: cosine
+  grad_clip: null
+analysis:
+  enabled: true
+  beats: normalised
