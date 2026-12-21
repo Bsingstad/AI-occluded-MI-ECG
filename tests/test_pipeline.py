@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from omi_ecg import cli
-from omi_ecg.training.cross_validation import cross_validate
+from omi_ecg.training.cross_validation import DevelopmentData, cross_validate, train_fold
 from omi_ecg.training.final import train_final
 from omi_ecg.training.trainer import TrainingDiverged
 from omi_ecg.training.tuning import tune
@@ -49,6 +49,27 @@ def test_finished_folds_are_skipped_until_the_settings_change(small_config, caps
 def test_same_seed_gives_the_same_result(small_config):
     config = small_config("ecgfounder_categorical")
     pd.testing.assert_frame_equal(cross_validate(config, "a"), cross_validate(config, "b"))
+
+
+def test_balanced_class_weights_come_from_the_training_part_of_the_fold(small_config, capsys):
+    config = small_config("inceptiontime_categorical_weighted_ce", "training.stages.0.epochs=1")
+    data = DevelopmentData(config)
+
+    def balanced(rows):
+        return [round(float(len(rows) / (3 * count)), 3) for count in np.bincount(data.classes[rows], minlength=3)]
+
+    # Most OMI ECGs in validation, so the classes of the training part differ from those of all ECGs
+    val_rows = np.concatenate([np.flatnonzero(data.classes == 2)[:6], np.flatnonzero(data.classes == 0)[:2]])
+    train_rows = np.setdiff1d(np.arange(len(data.classes)), val_rows)
+    data.folds["Fold_1"] = (train_rows, val_rows)
+    expected = balanced(train_rows)
+    assert expected != balanced(np.arange(len(data.classes)))
+    metrics, _ = train_fold(config, data, "Fold_1")
+    assert f"Fold_1: class weights {expected}" in capsys.readouterr().out
+    assert np.isfinite(metrics["omi/auroc"])
+    assert config["head"]["class_weights"] == "balanced"  # the config itself is not changed
+    train_final({**config, "analysis": {"enabled": False}})  # the final model: weights from all development ECGs
+    assert f"Class weights {balanced(np.arange(len(data.classes)))}" in capsys.readouterr().out
 
 
 def test_divergence_is_reported(small_config):

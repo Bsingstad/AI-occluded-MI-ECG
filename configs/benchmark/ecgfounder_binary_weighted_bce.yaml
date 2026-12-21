@@ -1,0 +1,9 @@
+# Binary head with weighted binary cross-entropy. Each class (not OMI, OMI) is weighted in inverse proportion to
+# its prevalence in the training ECGs: N / (2 * N_class). These are the training part of each fold, or all
+# development ECGs in `omi-ecg final`, plus any extra training ECGs. Otherwise as ecgfounder_binary_bce.yaml.
+# NOT TUNED: run `omi-ecg tune` before comparing. The tuning space has no loss settings.
+# P(OMI) is raised on purpose, so compare sensitivity, specificity and Brier only with care (see README).
+extends: ecgfounder_binary_bce.yaml
+
+head:
+  class_weights: balanced

@@ -5,6 +5,7 @@ its outputs to probabilities. All heads receive the same three-class labels, and
 is always P(OMI), so their results can be compared directly.
 """
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -73,3 +74,31 @@ class OrdinalHead(nn.Module):
     def probabilities(self, logits):
         above = F.pad(torch.sigmoid(logits), (1, 0), value=1.0)  # P(class > -1) = 1
         return above - F.pad(above[:, 1:], (0, 1), value=0.0)
+
+
+def use_balanced_class_weights(head, classes):
+    """Replace `class_weights: balanced` by weights inversely proportional to the prevalence of each class.
+
+    `classes` are the three-class labels of the ECGs the model trains on. The weight of class c is
+    N / (K * N_c), as `class_weight="balanced"` in scikit-learn: N ECGs, N_c of them in class c, and K classes.
+    The binary head has two classes, not OMI and OMI. Returns the weights, or None if the head has no
+    balanced weights.
+    """
+    if not isinstance(head.loss_options.get("class_weights"), str):
+        return None
+    if head.loss_options["class_weights"] != "balanced":
+        raise ValueError(f"class_weights must be a list of numbers or 'balanced', not "
+                         f"'{head.loss_options['class_weights']}'")
+    classes = np.asarray(classes)
+    if isinstance(head, BinaryHead):
+        classes, n_classes = (classes == OMI_CLASS).astype(int), 2
+    elif isinstance(head, CategoricalHead):
+        n_classes = N_CLASSES
+    else:
+        raise ValueError("class_weights: balanced is only for the binary and categorical heads")
+    counts = np.bincount(classes, minlength=n_classes)
+    if not counts.all():
+        raise ValueError(f"Cannot balance the classes: the training ECGs per class are {counts.tolist()}")
+    weights = (len(classes) / (n_classes * counts)).tolist()
+    head.loss_options["class_weights"] = weights
+    return weights
