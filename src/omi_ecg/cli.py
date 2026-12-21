@@ -34,7 +34,7 @@ def _compare(args):
 
 
 def _tune(args):
-    tune(load_config(args.config, args.set))
+    tune(load_config(args.config, args.set), args.out)
 
 
 def _final(args):
@@ -89,7 +89,8 @@ def _parser():
                          help="results folder (default: %(default)s; use reports/final for the test set)")
     compare.add_argument("--only", nargs="+", metavar="NAME", help="compare only these experiments")
 
-    add("tune", _tune, "Search hyperparameters and save the best ones in configs/tuned.", "required")
+    tuning = add("tune", _tune, "Search hyperparameters and save the best ones as a new config file.", "required")
+    tuning.add_argument("--out", default="configs/tuned", help="folder for the new config (default: %(default)s)")
 
     final = add("final", _final, "Train on all development data and evaluate on the test set.", "required")
     final.add_argument("--weights", help="evaluate these trained weights instead of training")

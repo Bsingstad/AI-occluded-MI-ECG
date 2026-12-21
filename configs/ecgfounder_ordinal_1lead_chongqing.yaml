@@ -1,0 +1,11 @@
+# Single-lead model on lead I, trained on the study data plus the Chongqing data. Lead I, because the published
+# single-lead ECGFounder (models/1_lead_ECGFounder.pth) was pretrained mainly on lead I. Other settings as in
+# ecgfounder_ordinal_1lead.yaml (the earlier lead II model). The Chongqing ECGs are only used for training.
+# Tuned, cross-validated and tested by scripts/single_lead_chongqing.sh.
+extends: ecgfounder_ordinal_1lead.yaml
+
+preprocessing:
+  leads: [0]                               # lead I (0 = I, 1 = II, ...)
+
+data:
+  extra_train: data/external/chongqing     # made by `omi-ecg import-chongqing`

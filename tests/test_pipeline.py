@@ -77,6 +77,34 @@ def test_divergence_is_reported(small_config):
         cross_validate(small_config("ecgfounder_ordinal", "head.gamma=.nan"), "results")
 
 
+def test_continued_tuning_tries_new_settings_and_repeats_failed_trials(small_config, monkeypatch, capsys):
+    """A stopped search that is started again must not repeat the settings of its first trials."""
+    from omi_ecg.training import tuning as tuning_module
+
+    tried, crash = [], {"next": False}
+
+    def train_fold(config, data, fold, run):  # a quick stand-in for training
+        if crash["next"]:
+            crash["next"] = False
+            raise RuntimeError("CUDA out of memory")
+        tried.append(config["optimizer"]["lr"])
+        return {"omi/auroc": config["optimizer"]["lr"]}, None
+
+    monkeypatch.setattr(tuning_module, "DevelopmentData", lambda config: type("Data", (), {"folds": {"Fold_5": 0}}))
+    monkeypatch.setattr(tuning_module, "train_fold", train_fold)
+    config = small_config("ecgfounder_binary", "tuning.n_trials=3")
+    tune(config)
+    config["tuning"]["n_trials"] = 6
+    crash["next"] = True
+    with pytest.raises(RuntimeError):
+        tune(config)  # the first new trial stops with an error
+    capsys.readouterr()
+    tune(config)
+    assert "1 earlier trial(s) of ecgfounder_binary stopped with an error" in capsys.readouterr().out
+    assert len(tried) == 6  # the failed trial is run again
+    assert tried[3:] != tried[:3]
+
+
 def test_tuning_writes_a_config_that_can_be_benchmarked(workspace, overrides, small_config):
     config = small_config("ecgfounder_binary", "tuning.n_trials=2")
     path = tune(config)

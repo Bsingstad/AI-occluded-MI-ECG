@@ -168,6 +168,49 @@ omi-ecg final configs/benchmark/ecgfounder_ordinal.yaml --weights model.pth --te
 To add another dataset, make a folder with `labels.csv` and `ecgs_500hz.npy` (format in
 `src/omi_ecg/data/extra_training.py`) and set `data.extra_train` to it.
 
+### Single-lead model with the Chongqing data
+
+`scripts/single_lead_chongqing.sh` runs the whole process for the single-lead model
+(`configs/ecgfounder_ordinal_1lead_chongqing.yaml`, lead I):
+
+1. Tuning on the last fold, with the same search space as the 12-lead ordinal model (20 trials by default). The
+   tuned config is saved in `configs/tuned_1lead`, so the 12-lead `omi-ecg benchmark configs/tuned` does not run it.
+2. 5-fold cross-validation with the tuned settings.
+3. Training on all development ECGs plus the Chongqing ECGs, one test on the test set, and the weights saved as
+   `models/ecgfounder_ordinal_1lead_chongqing_tuned/final_model.pth`.
+
+It first imports the Chongqing data if `data/external/chongqing` does not have it. The Chongqing ECGs are only used for
+training, as above.
+
+```bash
+wget -O models/1_lead_ECGFounder.pth \
+    https://huggingface.co/PKUDigitalHealth/ECGFounder/resolve/main/1_lead_ECGFounder.pth
+bash scripts/single_lead_chongqing.sh
+```
+
+If `1_lead_ECGFounder.pth` is already in the repository folder, link it instead of downloading it again:
+`ln -s ../1_lead_ECGFounder.pth models/1_lead_ECGFounder.pth`.
+
+The paths at the top of the script are those of the server. Change them with environment variables, for example
+`N_TRIALS=50 bash scripts/single_lead_chongqing.sh`. Results: `reports/benchmark_1lead` (cross-validation) and
+`reports/final/ecgfounder_ordinal_1lead_chongqing_tuned` (test set).
+
+The model uses lead I, because the published single-lead ECGFounder was pretrained mainly on lead I: section 2.4 of
+the [ECGFounder paper](https://arxiv.org/abs/2410.04133) describes a lead I model, with lead II among the leads
+sometimes added during pretraining. The earlier single-lead script used lead II. To compare the two leads:
+
+1. Make a config that extends `ecgfounder_ordinal_1lead_chongqing.yaml` with `preprocessing: {leads: [1]}` (lead II).
+   A new file name keeps its tuning and results apart from those of lead I.
+2. Run both with `FINAL=false`, for example `FINAL=false CONFIG=configs/<that file>.yaml bash
+   scripts/single_lead_chongqing.sh`. This stops after cross-validation, and `reports/benchmark_1lead/leaderboard.csv`
+   then compares all models in that folder on the same patients.
+3. Run the script again with `FINAL=true` for the chosen lead only. Tuning and cross-validation are not repeated. This
+   way the test set is not used to choose the lead.
+
+With one lead, the tuned `preprocessing.minmax` and `preprocessing.zscore_leads` have no effect: the z-score of the
+whole ECG that follows them (`preprocessing.zscore`, not tuned) undoes them when there is only one lead. Their values
+in the tuned config are therefore arbitrary and should not be reported as tuned choices.
+
 ## Other commands
 
 ```bash

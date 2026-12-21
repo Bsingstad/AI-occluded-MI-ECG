@@ -1,18 +1,29 @@
 """Adding a second dataset to the training data, tested with simulated files in the Chongqing format."""
 
 import json
+import os
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+import torch
+import yaml
 
-from conftest import FS, simulate_ecg
+from conftest import FS, REPOSITORY, simulate_ecg
 from omi_ecg import cli
 from omi_ecg.data.chongqing import ACUTE, OTHER, read_wfdb
 from omi_ecg.data.ecg_files import LEADS
 from omi_ecg.data.extra_training import load_extra_training
+from omi_ecg.models.classifier import BACKBONES
 from omi_ecg.training.cross_validation import DevelopmentData
+
+BASH = shutil.which("bash")
+if BASH and sys.platform == "win32" and "system32" in BASH.lower():
+    BASH = None  # the Windows Subsystem for Linux, which cannot run this Python
 
 # name: (positive columns, minutes to angiography, expected label; None = excluded)
 PATIENTS = {"00001": ([], 9000, 0), "00002": (["UA"], 100, 1), "00003": (["STEMI", "AMI"], 100, 1),
@@ -153,3 +164,43 @@ def test_models_with_and_without_extra_data_are_compared_on_the_same_patients(im
     with pytest.raises(ValueError, match="training data"):
         cli.main(["final", configs[1], "--weights", weights.format("ecgfounder_ordinal_chongqing"), *test_data,
                   *settings, *extra])
+
+
+@pytest.mark.skipif(BASH is None, reason="needs bash")
+def test_single_lead_script_from_import_to_saved_model(source, dataset, workspace, overrides, tmp_path):
+    """scripts/single_lead_chongqing.sh: import, tuning, cross-validation, final training and testing."""
+    pretrained = tmp_path / "1_lead.pth"  # a small single-lead backbone in place of the published weights
+    small = {"base_filters": 16, "filters": [16, 32], "blocks": [1, 1], "kernel_size": 8}
+    torch.save(BACKBONES["ecgfounder"](n_leads=1, **small).state_dict(), pretrained)
+    settings = [value for value in overrides("ecgfounder") if not value.startswith("model.pretrained")]
+    env = {**os.environ, "PYTHON": Path(sys.executable).as_posix(), "N_TRIALS": "2",
+           "DEV_LABELS": (dataset / "labels_dev.csv").as_posix(),
+           "TEST_LABELS": (dataset / "labels_test.csv").as_posix(),
+           "FOLDS": (dataset / "folds.json").as_posix(), "PRETRAINED": pretrained.as_posix(),
+           "CHONGQING_SOURCE": source.as_posix(), "CHONGQING_LABELS": (source / "CSV/CSV/train.csv").as_posix()}
+    script = (REPOSITORY / "scripts/single_lead_chongqing.sh").as_posix()
+    result = subprocess.run([BASH, script, *[part for value in settings for part in ("--set", value)]],
+                            cwd=workspace, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-3000:]
+
+    name = "ecgfounder_ordinal_1lead_chongqing"
+    assert (workspace / "data/external/chongqing/labels.csv").is_file()
+    assert "Extra training data from data/external/chongqing" in result.stdout
+    tuned = yaml.safe_load((workspace / f"configs/tuned_1lead/{name}.yaml").read_text())
+    assert tuned["preprocessing"]["leads"] == [0] and tuned["data"]["extra_train"] == "data/external/chongqing"
+    for fold in range(1, 6):
+        assert (workspace / f"reports/benchmark_1lead/{name}_tuned/Fold_{fold}/metrics.json").is_file()
+    assert (workspace / f"reports/final/{name}_tuned/test_predictions.csv").is_file()
+    state = torch.load(workspace / f"models/{name}_tuned/final_model.pth", weights_only=True)
+    assert state["backbone.first_conv.conv.weight"].shape[1] == 1  # one lead
+    assert not (workspace / f"configs/tuned/{name}.yaml").exists()  # apart from the 12-lead tuned configs
+
+    # Started again with FINAL=false, next to an unfinished experiment (such as another lead): nothing is trained
+    # again, the test set is not used, and the unfinished experiment only gives a warning
+    results = workspace / "reports/benchmark_1lead"
+    shutil.copytree(results / f"{name}_tuned/Fold_1", results / "unfinished/Fold_1")
+    again = subprocess.run([BASH, script, *[part for value in settings for part in ("--set", value)]],
+                           cwd=workspace, env={**env, "FINAL": "false"}, capture_output=True, text=True)
+    assert again.returncode == 0, again.stdout[-3000:] + again.stderr[-3000:]
+    assert again.stdout.count("already finished, skipped") == 5 and "3/3" not in again.stdout
+    assert "WARNING: leaderboard of all experiments" in again.stderr
