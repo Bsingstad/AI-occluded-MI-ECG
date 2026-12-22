@@ -1,0 +1,48 @@
+# Model v2.2: v1.1.0 with the preprocessing of v1.0.0.
+#
+# Everything except the preprocessing is copied from v1.1.0 (configs/tuned/ecgfounder_ordinal_chongqing.yaml, the
+# config written by `omi-ecg tune`): Ahus + Chongqing training data, ordinal head, learning rate, epochs per stage.
+# The values are copied rather than inherited, so that tuning again cannot change this model.
+#
+# Preprocessing as v1.0.0: baseline wander removal, 50 Hz notch filter, 100 Hz low-pass filter, and each lead
+# standardised (z-score). v1.0.0 is documented as min-max per lead, but its weights are only reproduced with the
+# per-lead z-score (checked on the study data, 2026-12-16), so that is what v1.0.0 used.
+# Changed from v1.1.0: low-pass filter on (was off), z-score per lead (was the whole ECG only).
+extends: base.yaml
+
+seed: 42
+
+data:
+  extra_train: data/external/chongqing     # made by `omi-ecg import-chongqing`; training only
+
+preprocessing:
+  baseline_wander: true
+  notch: true
+  lowpass: true
+  minmax: false
+  zscore_leads: true
+  zscore: true            # as in v1.0.0; after the per-lead z-score this changes nothing
+  leads: null             # all 12 leads
+
+model:
+  name: ecgfounder
+  pretrained: models/12_lead_ECGFounder.pth
+
+head:
+  name: ordinal
+  gamma: 1.7537241034977604
+
+optimizer:
+  lr: 0.03207133121022315
+
+training:
+  batch_size: 32
+  num_workers: 0
+  stages:
+    - {epochs: 2, unfreeze: []}
+    - {epochs: 1, unfreeze: [conv2, conv3]}
+    - {epochs: 2, unfreeze: [se_fc1, se_fc2]}
+    - {epochs: 3, unfreeze: all}
+  stage_lr_decay: 0.1
+  lr_schedule: constant
+  grad_clip: 1.0

@@ -51,3 +51,14 @@ def test_a_typo_in_a_file_is_an_error(tmp_path):
     (tmp_path / "experiment.yaml").write_text("extends: base.yaml\ntraining: {batchsize: 8}\n")
     with pytest.raises(KeyError, match="training.batchsize"):
         load_config(tmp_path / "experiment.yaml")
+
+
+def test_model_v2_2_is_v1_1_with_the_preprocessing_of_v1_0():
+    v2_2 = load_config(CONFIGS / "ecgfounder_ordinal_chongqing_v2_2.yaml")
+    v1_1 = load_config(CONFIGS / "tuned" / "ecgfounder_ordinal_chongqing.yaml")
+    # The settings that reproduced v1.0.0 (checked on the study data): the benchmark ordinal model
+    v1_0 = load_config(CONFIGS / "benchmark" / "ecgfounder_ordinal.yaml")
+    assert v2_2["preprocessing"] == v1_0["preprocessing"]
+    assert v2_2["preprocessing"] != v1_1["preprocessing"]
+    differences = {key for key in v2_2 if v2_2[key] != v1_1[key]}
+    assert differences == {"name", "preprocessing"}
