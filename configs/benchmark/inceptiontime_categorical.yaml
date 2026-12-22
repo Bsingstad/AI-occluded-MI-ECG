@@ -1,0 +1,9 @@
+# NOT TUNED for this head: uses the settings of the binary InceptionTime model. Tune before comparing.
+extends: ../inceptiontime.yaml
+
+head:
+  name: categorical        # plain cross-entropy
+
+tuning:
+  space:
+    head.gamma: {low: 0.0, high: 2.0}

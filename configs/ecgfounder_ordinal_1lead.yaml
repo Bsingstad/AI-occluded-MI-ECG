@@ -1,0 +1,17 @@
+# The final model with lead II only (previously coral_ordinal_inference_3class_1lead.py).
+extends: benchmark/ecgfounder_ordinal.yaml
+
+model:
+  pretrained: models/1_lead_ECGFounder.pth
+
+preprocessing: {baseline_wander: false, notch: true, lowpass: false, minmax: true, leads: [1]}
+
+optimizer:
+  lr: 0.027
+
+training:
+  stages:
+    - {epochs: 2, unfreeze: []}
+    - {epochs: 2, unfreeze: [conv2, conv3]}
+    - {epochs: 2, unfreeze: [se_fc1, se_fc2]}
+    - {epochs: 2, unfreeze: all}

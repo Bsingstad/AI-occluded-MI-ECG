@@ -1,0 +1,9 @@
+# NOT TUNED for this head: uses the settings of the binary InceptionTime model. Tune before comparing.
+extends: ../inceptiontime.yaml
+
+head:
+  name: ordinal        # plain CORAL loss
+
+tuning:
+  space:
+    head.gamma: {low: 0.0, high: 2.0}

@@ -1,0 +1,59 @@
+# Default settings. Every experiment inherits these and lists only what is different.
+# Change a value for one run with: --set section.key=value
+
+name: null                # default: the name of the YAML file
+seed: 42
+
+data:
+  dev_labels: data/raw/labels_dev.csv      # columns: jobID, label (0-3), Indikasjon
+  test_labels: data/raw/labels_test.csv    # held-out test set, used by `omi-ecg final` only
+  folds: data/raw/folds.json               # {"Fold_1": {"Train": [rows], "Val": [rows]}, ...}
+  ecg_dir: data/raw/ecgs                   # one <jobID>.csv per recording
+  extra_train: null                        # folder with ECGs from another hospital, added to the training data only
+  processed_dir: data/processed            # cached ECG arrays (built automatically)
+  fs: 500                                  # sampling rate after resampling (Hz)
+  diagnosis_column: Indikasjon             # STEMI, NSTEMI, UAP or ingen (for subgroup results)
+  group_column: null                       # patient ID column, if the label file has one (see README)
+
+preprocessing:            # applied to each ECG on its own, in this order
+  baseline_wander: false  # 0.5 Hz high-pass filter
+  notch: false            # 50 Hz
+  lowpass: false          # 100 Hz
+  minmax: false           # scale each lead to 0-1
+  zscore_leads: false     # standardise each lead
+  zscore: true            # standardise the whole ECG; keeps the amplitude differences between leads
+  leads: null             # null = all 12; [1] = lead II only
+
+model: {}                 # name: ecgfounder or inceptiontime, plus its arguments
+head: {}                  # name: binary, categorical or ordinal, plus its loss options. For binary and categorical,
+                          # class_weights: balanced weights class c by N / (K * N_c) of the training ECGs (README)
+optimizer: {}             # arguments of AdamMuon: lr, vector_lr, momentum, betas, rescale
+
+training:
+  batch_size: 32
+  num_workers: 0
+  stages: []              # list of {epochs, unfreeze}; see the model files
+  stage_lr_decay: 0.1     # the learning rate is multiplied by this in every new stage
+  lr_schedule: constant   # within a stage: constant or cosine
+  grad_clip: 1.0          # maximum gradient norm, null = off
+
+analysis:                 # after `omi-ecg final`: UMAP and OMI subtypes
+  enabled: true
+  beats: normalised       # normalised (no heart-rate effect) or timed (adds waveform features)
+
+tuning:
+  n_trials: 50            # use the same number for every experiment that you want to compare
+  fold: null              # fold used for tuning, null = the last one
+  space:                  # setting: list of choices, or {low, high, log}
+    optimizer.lr: {low: 0.0001, high: 0.1, log: true}
+    preprocessing.baseline_wander: [true, false]
+    preprocessing.notch: [true, false]
+    preprocessing.lowpass: [true, false]
+    preprocessing.minmax: [true, false]
+    preprocessing.zscore_leads: [true, false]
+
+wandb:
+  project: AIECG-MI
+  entity: null
+  mode: online            # online, offline or disabled
+  upload_model: false     # weights are trained on patient data: check your data agreement before uploading

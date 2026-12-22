@@ -1,0 +1,26 @@
+# ECGFounder backbone, pre-trained and then fine-tuned in four stages.
+# The values are those of the final model (previously coral_ordinal_inference_3class.py).
+extends: base.yaml
+
+model:
+  name: ecgfounder
+  pretrained: models/12_lead_ECGFounder.pth
+
+preprocessing: {baseline_wander: true, notch: true, lowpass: true, minmax: true, zscore: true}
+
+optimizer:
+  lr: 0.067
+
+training:
+  stages:                                          # layers are unfrozen step by step
+    - {epochs: 2, unfreeze: []}                    # head only
+    - {epochs: 2, unfreeze: [conv2, conv3]}
+    - {epochs: 1, unfreeze: [se_fc1, se_fc2]}      # squeeze-and-excitation layers
+    - {epochs: 2, unfreeze: all}
+
+tuning:
+  space:
+    training.stages.0.epochs: {low: 1, high: 4}
+    training.stages.1.epochs: {low: 1, high: 4}
+    training.stages.2.epochs: {low: 1, high: 4}
+    training.stages.3.epochs: {low: 1, high: 4}

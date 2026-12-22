@@ -1,0 +1,12 @@
+# NOT TUNED for this head: uses the settings of the ordinal model. Earlier tuning of the categorical head was
+# invalid (see docs/migration.md). Run `omi-ecg tune` before drawing conclusions.
+extends: ../ecgfounder.yaml
+
+preprocessing: {minmax: false, zscore_leads: true}   # as in the ordinal model
+
+head:
+  name: categorical        # plain cross-entropy
+
+tuning:
+  space:
+    head.gamma: {low: 0.0, high: 2.0}

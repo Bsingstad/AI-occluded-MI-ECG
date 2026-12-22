@@ -1,0 +1,10 @@
+# Categorical head with plain cross-entropy: no focal weighting and no class weights.
+# Before tuning it equals ecgfounder_categorical.yaml. The difference is that tuning cannot make the loss focal
+# here, because the tuning space has no loss settings. NOT TUNED: run `omi-ecg tune` before comparing.
+extends: ../ecgfounder.yaml
+
+preprocessing: {minmax: false, zscore_leads: true}   # as in the ordinal model
+
+head:
+  name: categorical
+  gamma: 0.0

@@ -1,0 +1,22 @@
+# Binary head with plain binary cross-entropy: no focal weighting and no class weight (alpha).
+# The other settings are copied from ecgfounder_binary.yaml, where they were tuned together with the focal loss,
+# so run `omi-ecg tune` before comparing. The tuning space has no loss settings, so the loss stays plain.
+extends: ../ecgfounder.yaml
+
+head:
+  name: binary
+  gamma_positive: 0.0
+  gamma_negative: 0.0
+
+preprocessing: {baseline_wander: true, notch: true, lowpass: false, minmax: false}
+
+optimizer:
+  lr: 0.008
+
+training:
+  grad_clip: null
+  stages:
+    - {epochs: 2, unfreeze: []}
+    - {epochs: 2, unfreeze: [conv2, conv3]}
+    - {epochs: 2, unfreeze: [se_fc1, se_fc2]}
+    - {epochs: 2, unfreeze: all}
