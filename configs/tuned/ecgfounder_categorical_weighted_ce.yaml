@@ -1,0 +1,43 @@
+# Written by `omi-ecg tune`
+extends: ../base.yaml
+name: ecgfounder_categorical_weighted_ce_tuned
+seed: 42
+preprocessing:
+  baseline_wander: true
+  notch: false
+  lowpass: true
+  minmax: false
+  zscore_leads: true
+  zscore: true
+  leads: null
+model:
+  name: ecgfounder
+  pretrained: models/12_lead_ECGFounder.pth
+head:
+  name: categorical
+  gamma: 0.0
+  class_weights: balanced
+optimizer:
+  lr: 0.003880710638431314
+training:
+  batch_size: 32
+  num_workers: 0
+  stages:
+  - epochs: 2
+    unfreeze: []
+  - epochs: 2
+    unfreeze:
+    - conv2
+    - conv3
+  - epochs: 2
+    unfreeze:
+    - se_fc1
+    - se_fc2
+  - epochs: 2
+    unfreeze: all
+  stage_lr_decay: 0.1
+  lr_schedule: constant
+  grad_clip: 1.0
+analysis:
+  enabled: true
+  beats: normalised
