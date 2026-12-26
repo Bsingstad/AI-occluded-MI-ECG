@@ -1,0 +1,45 @@
+# Written by `omi-ecg tune`
+extends: ../base.yaml
+name: ecgfounder_ordinal_1lead_chongqing_tuned
+seed: 42
+preprocessing:
+  baseline_wander: false
+  notch: false
+  lowpass: true
+  minmax: false
+  zscore_leads: true
+  zscore: true
+  leads:
+  - 0
+model:
+  name: ecgfounder
+  pretrained: models/1_lead_ECGFounder.pth
+head:
+  name: ordinal
+  gamma: 1.3398927815944148
+optimizer:
+  lr: 0.009793278831487846
+training:
+  batch_size: 32
+  num_workers: 0
+  stages:
+  - epochs: 2
+    unfreeze: []
+  - epochs: 1
+    unfreeze:
+    - conv2
+    - conv3
+  - epochs: 2
+    unfreeze:
+    - se_fc1
+    - se_fc2
+  - epochs: 4
+    unfreeze: all
+  stage_lr_decay: 0.1
+  lr_schedule: constant
+  grad_clip: 1.0
+analysis:
+  enabled: true
+  beats: normalised
+data:
+  extra_train: data/external/chongqing
