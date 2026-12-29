@@ -1,5 +1,14 @@
 # OMI detection from the 12-lead ECG
 
+[![Preprint](https://img.shields.io/badge/preprint-10.21203%2Frs.3.rs--11708325%2Fv1-b31b1b)](https://doi.org/10.21203/rs.3.rs-11708325/v1)
+[![Python](https://img.shields.io/badge/python-%E2%89%A53.10-3776ab?logo=python&logoColor=white)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-%E2%89%A52.1-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org)
+[![Code style: Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Research use only](https://img.shields.io/badge/use-research%20only-orange)](#limitations)
+[![Open issues](https://img.shields.io/github/issues/Bsingstad/AI-occluded-MI-ECG)](https://github.com/Bsingstad/AI-occluded-MI-ECG/issues)
+[![Last commit](https://img.shields.io/github/last-commit/Bsingstad/AI-occluded-MI-ECG)](https://github.com/Bsingstad/AI-occluded-MI-ECG/commits/main)
+[![Contributors](https://img.shields.io/github/contributors/Bsingstad/AI-occluded-MI-ECG)](#contributors)
+
 Deep learning models that detect occlusion myocardial infarction (OMI) from a 12-lead ECG. The repository compares two
 backbones (ECGFounder and InceptionTime) with three classification heads (binary, categorical and ordinal), using
 5-fold cross-validation and Weights & Biases (W&B). ECGFounder with the ordinal head is the final model of the study.
@@ -250,6 +259,14 @@ ECGs, label files, predictions and trained weights are personal data or derived 
 W&B receives settings, summary metrics and figures without IDs, but no ECG files or predictions. The final model's
 figures include one UMAP point per test patient and mean heartbeats of small groups. Set `wandb.mode: offline` if your
 data agreement does not allow this. Weights are only uploaded if you set `wandb.upload_model: true`.
+
+## Contributors
+
+Everyone who has contributed code to this repository. The list updates itself from the commit history.
+
+<a href="https://github.com/Bsingstad/AI-occluded-MI-ECG/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Bsingstad/AI-occluded-MI-ECG" alt="Contributors" />
+</a>
 
 ## Use of AI
 
